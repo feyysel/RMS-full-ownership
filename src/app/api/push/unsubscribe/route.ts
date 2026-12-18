@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionFromRequest } from "@/lib/session";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -10,8 +11,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const limited = await rateLimit({ key: `push-unsub:${getClientIp(req)}:${session.id}`, limit: 30, windowMs: 10 * 60 * 1000 });
+  if (limited) return limited;
+
   try {
-    const { endpoint } = await req.json();
+    const body = await req.json().catch(() => null);
+    const endpoint = typeof body?.endpoint === "string" ? body.endpoint : "";
     if (!endpoint) {
       return NextResponse.json({ error: "Endpoint required" }, { status: 400 });
     }

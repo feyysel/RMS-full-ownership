@@ -1,0 +1,43 @@
+﻿name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rms_ci?schema=public
+      SESSION_SECRET: ci-session-secret-change-me-please-32chars
+      VAPID_PUBLIC_KEY: ci-vapid-public-key
+      VAPID_PRIVATE_KEY: ci-vapid-private-key
+      VAPID_SUBJECT: mailto:ci@example.com
+      BLOB_READ_WRITE_TOKEN: ""
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run db:generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build

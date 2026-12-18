@@ -12,9 +12,19 @@ export type SessionUser = {
 const COOKIE_NAME = "rms_session";
 
 function getSecret() {
-  return new TextEncoder().encode(
-    process.env.SESSION_SECRET ?? "rms-dev-secret-change-me"
-  );
+  const raw = process.env.SESSION_SECRET;
+  if (raw) {
+    if (process.env.NODE_ENV === "production" && raw.length < 32) {
+      throw new Error("SESSION_SECRET must be at least 32 characters in production.");
+    }
+    return new TextEncoder().encode(raw);
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET is required in production.");
+  }
+
+  return new TextEncoder().encode("rms-dev-secret-change-me");
 }
 
 let secretCache: ReturnType<typeof getSecret> | null = null;

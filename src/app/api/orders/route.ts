@@ -12,10 +12,17 @@ export async function POST(req: Request) {
   const session = guard.session;
 
   try {
-    const { tableId, items, type = "DINE_IN", note } = await req.json();
+    const body = await req.json().catch(() => null);
+    const tableId = typeof body?.tableId === "string" ? body.tableId : null;
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const type = body?.type === "TAKEAWAY" ? "TAKEAWAY" : "DINE_IN";
+    const note = typeof body?.note === "string" ? body.note.slice(0, 500) : null;
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (items.length === 0) {
       return NextResponse.json({ error: "Order must have at least one item" }, { status: 400 });
+    }
+    if (items.length > 50) {
+      return NextResponse.json({ error: "Too many items in one order" }, { status: 400 });
     }
 
     const table = tableId
@@ -25,12 +32,26 @@ export async function POST(req: Request) {
     if (type === "DINE_IN" && !table)
       return NextResponse.json({ error: "Table not found" }, { status: 404 });
 
-    const restaurantId =
-      table?.restaurantId ?? session.restaurantId ?? null;
+    if (table && session.restaurantId && table.restaurantId !== session.restaurantId) {
+      return NextResponse.json({ error: "Table not found" }, { status: 404 });
+    }
+
+    const restaurantId = session.restaurantId ?? table?.restaurantId ?? null;
     if (!restaurantId)
       return NextResponse.json({ error: "No restaurant context" }, { status: 400 });
 
-    const menuIds = items.map((i) => i.menuItemId);
+    const normalizedItems: { menuItemId: string; quantity: number }[] = (items as unknown[]).map((raw) => {
+      const item = raw as { menuItemId?: unknown; quantity?: unknown };
+      return {
+        menuItemId: typeof item?.menuItemId === "string" ? item.menuItemId : "",
+        quantity: Math.min(99, Math.max(1, Math.floor(Number(item?.quantity) || 1))),
+      };
+    });
+    if (normalizedItems.some((i) => !i.menuItemId)) {
+      return NextResponse.json({ error: "Invalid order item" }, { status: 400 });
+    }
+
+    const menuIds = [...new Set(normalizedItems.map((i) => i.menuItemId))];
     const menuItems = await prisma.menuItem.findMany({
       where: { id: { in: menuIds }, restaurantId },
     });
@@ -43,9 +64,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: `"${item.name}" is not available` }, { status: 400 });
     }
 
-    const total = items.reduce((sum, i) => {
-      const qty = Math.max(1, Number(i.quantity) || 1);
-      return sum + (menuMap.get(i.menuItemId)!.price * qty);
+    const total = normalizedItems.reduce((sum, i) => {
+      return sum + menuMap.get(i.menuItemId)!.price * i.quantity;
     }, 0);
 
     const order = await prisma.$transaction(async (tx) => {
@@ -67,14 +87,13 @@ export async function POST(req: Request) {
           waiterId: session.id,
           restaurantId,
           items: {
-            create: items.map((i) => {
-              const qty = Math.max(1, Number(i.quantity) || 1);
+            create: normalizedItems.map((i) => {
               const m = menuMap.get(i.menuItemId)!;
               return {
                 menuItemId: m.id,
                 name: m.name,
                 price: m.price,
-                quantity: qty,
+                quantity: i.quantity,
               };
             }),
           },

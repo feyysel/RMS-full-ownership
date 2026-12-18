@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, hashPassword } from "@/lib/auth";
 import { getSessionFromRequest } from "@/lib/session";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -11,17 +12,22 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const limited = await rateLimit({ key: `password-change:${getClientIp(req)}:${session.id}`, limit: 10, windowMs: 15 * 60 * 1000 });
+  if (limited) return limited;
+
   try {
-    const { currentPassword, newPassword } = await req.json();
+    const body = await req.json().catch(() => null);
+    const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
     if (!currentPassword || !newPassword) {
       return NextResponse.json(
         { error: "Current and new password are required" },
         { status: 400 }
       );
     }
-    if (typeof newPassword !== "string" || newPassword.length < 6) {
+    if (newPassword.length < 6 || newPassword.length > 128) {
       return NextResponse.json(
-        { error: "New password must be at least 6 characters" },
+        { error: "New password must be between 6 and 128 characters" },
         { status: 400 }
       );
     }

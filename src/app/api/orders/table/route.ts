@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   try {
+    const limited = await rateLimit({ key: `table-orders:${getClientIp(req)}`, limit: 120, windowMs: 5 * 60 * 1000 });
+    if (limited) return limited;
     const code = new URL(req.url).searchParams.get("code");
     if (!code)
       return NextResponse.json({ error: "Table code is required" }, { status: 400 });

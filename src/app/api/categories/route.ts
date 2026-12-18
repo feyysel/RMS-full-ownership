@@ -12,9 +12,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
   try {
-    const { name } = await req.json();
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
     if (!name)
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
+    if (name.length > 80)
+      return NextResponse.json({ error: "Category name is too long" }, { status: 400 });
 
     const existing = await prisma.category.findUnique({
       where: { restaurantId_name: { restaurantId: session.restaurantId, name } },

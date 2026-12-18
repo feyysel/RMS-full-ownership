@@ -18,8 +18,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { restaurantId } = await req.json();
-    if (typeof restaurantId !== "string" || !restaurantId) {
+    const body = await req.json().catch(() => null);
+    const restaurantId = typeof body?.restaurantId === "string" ? body.restaurantId : "";
+    if (!restaurantId) {
       return NextResponse.json({ error: "Restaurant is required" }, { status: 400 });
     }
 

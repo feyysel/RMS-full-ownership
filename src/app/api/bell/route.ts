@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { notify, emitToTable } from "@/lib/notify";
 import { persistEvent } from "@/lib/realtime";
 import { invalidateCache } from "@/lib/cache";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,12 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const { code } = await req.json();
+    const ip = getClientIp(req);
+    const limited = await rateLimit({ key: `bell:${ip}`, limit: 30, windowMs: 5 * 60 * 1000 });
+    if (limited) return limited;
+
+    const body = await req.json().catch(() => null);
+    const code = typeof body?.code === "string" ? body.code.trim() : "";
     if (!code)
       return NextResponse.json({ error: "Table code is required" }, { status: 400 });
 

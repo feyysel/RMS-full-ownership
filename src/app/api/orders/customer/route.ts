@@ -2,18 +2,31 @@ import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notify, emitToTable } from "@/lib/notify";
 import { invalidateCache, escapeRegExp } from "@/lib/cache";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { code, items, type = "DINE_IN", note, customerName } = await req.json();
+    const ip = getClientIp(req);
+    const limited = await rateLimit({ key: `customer-order:${ip}`, limit: 30, windowMs: 10 * 60 * 1000 });
+    if (limited) return limited;
+
+    const body = await req.json().catch(() => null);
+    const code = typeof body?.code === "string" ? body.code.trim() : "";
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const type = body?.type === "TAKEAWAY" ? "TAKEAWAY" : "DINE_IN";
+    const note = typeof body?.note === "string" ? body.note.slice(0, 500) : null;
+    const customerName = typeof body?.customerName === "string" ? body.customerName.trim().slice(0, 80) : "";
 
     if (!code) {
       return NextResponse.json({ error: "Table code is required" }, { status: 400 });
     }
-    if (!Array.isArray(items) || items.length === 0) {
+    if (items.length === 0) {
       return NextResponse.json({ error: "Order must have at least one item" }, { status: 400 });
+    }
+    if (items.length > 50) {
+      return NextResponse.json({ error: "Too many items in one order" }, { status: 400 });
     }
 
     const table = await prisma.table.findUnique({
@@ -26,7 +39,18 @@ export async function POST(req: Request) {
     }
 
     const restaurantId = table.restaurantId;
-    const menuIds = items.map((i) => i.menuItemId);
+    const normalizedItems: { menuItemId: string; quantity: number }[] = (items as unknown[]).map((raw) => {
+      const item = raw as { menuItemId?: unknown; quantity?: unknown };
+      return {
+        menuItemId: typeof item?.menuItemId === "string" ? item.menuItemId : "",
+        quantity: Math.min(99, Math.max(1, Math.floor(Number(item?.quantity) || 1))),
+      };
+    });
+    if (normalizedItems.some((i) => !i.menuItemId)) {
+      return NextResponse.json({ error: "Invalid order item" }, { status: 400 });
+    }
+
+    const menuIds = [...new Set(normalizedItems.map((i) => i.menuItemId))];
     const menuItems = await prisma.menuItem.findMany({
       where: { id: { in: menuIds }, restaurantId, available: true },
     });
@@ -37,9 +61,8 @@ export async function POST(req: Request) {
       }
     }
 
-    const total = items.reduce((sum, i) => {
-      const qty = Math.max(1, Number(i.quantity) || 1);
-      return sum + (menuMap.get(i.menuItemId)!.price * qty);
+    const total = normalizedItems.reduce((sum: number, i) => {
+      return sum + menuMap.get(i.menuItemId)!.price * i.quantity;
     }, 0);
 
     const order = await prisma.$transaction(async (tx) => {
@@ -63,10 +86,9 @@ export async function POST(req: Request) {
           waiterId: table.waiterId,
           restaurantId,
           items: {
-            create: items.map((i) => {
-              const qty = Math.max(1, Number(i.quantity) || 1);
+            create: normalizedItems.map((i) => {
               const m = menuMap.get(i.menuItemId)!;
-              return { menuItemId: m.id, name: m.name, price: m.price, quantity: qty };
+              return { menuItemId: m.id, name: m.name, price: m.price, quantity: i.quantity };
             }),
           },
         },

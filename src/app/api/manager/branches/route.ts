@@ -54,9 +54,15 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { name, address, phone } = await req.json();
-    if (!name || typeof name !== "string") {
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const address = typeof body?.address === "string" ? body.address.trim().slice(0, 200) : null;
+    const phone = typeof body?.phone === "string" ? body.phone.trim().slice(0, 30) : null;
+    if (!name) {
       return NextResponse.json({ error: "Branch name is required" }, { status: 400 });
+    }
+    if (name.length > 120) {
+      return NextResponse.json({ error: "Branch name is too long" }, { status: 400 });
     }
 
     const me = await prisma.restaurant.findUnique({

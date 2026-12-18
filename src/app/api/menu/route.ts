@@ -35,14 +35,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
   try {
-    const { name, description, ingredients, price, imageUrl, categoryId, categoryName, available, isPopular } =
-      await req.json();
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const description = typeof body?.description === "string" ? body.description.trim() : null;
+    const ingredients = typeof body?.ingredients === "string" ? body.ingredients.trim() : "";
+    const price = typeof body?.price === "number" && Number.isFinite(body.price) ? body.price : NaN;
+    const imageUrl = typeof body?.imageUrl === "string" ? body.imageUrl : null;
+    const categoryId = typeof body?.categoryId === "string" ? body.categoryId : null;
+    const categoryName = typeof body?.categoryName === "string" ? body.categoryName.trim() : "";
+    const available = typeof body?.available === "boolean" ? body.available : true;
+    const isPopular = typeof body?.isPopular === "boolean" ? body.isPopular : false;
 
-    if (!name || typeof price !== "number") {
-      return NextResponse.json({ error: "Name and price are required" }, { status: 400 });
+    if (!name || !Number.isFinite(price) || price < 0) {
+      return NextResponse.json({ error: "Valid name and price are required" }, { status: 400 });
     }
 
-    let resolvedCategoryId = categoryId ?? null;
+    let resolvedCategoryId = categoryId;
+    if (resolvedCategoryId) {
+      const category = await prisma.category.findFirst({
+        where: { id: resolvedCategoryId, restaurantId: session.restaurantId },
+        select: { id: true },
+      });
+      if (!category) return NextResponse.json({ error: "Category not found" }, { status: 400 });
+      resolvedCategoryId = category.id;
+    }
+
     if (categoryName) {
       const existing = await prisma.category.findUnique({
         where: { restaurantId_name: { restaurantId: session.restaurantId, name: categoryName } },
@@ -51,7 +68,7 @@ export async function POST(req: Request) {
       else {
         const created = await prisma.category.create({
           data: {
-            name: categoryName,
+            name: categoryName.slice(0, 80),
             restaurantId: session.restaurantId,
             sortOrder: 0,
           },
@@ -62,13 +79,13 @@ export async function POST(req: Request) {
 
     const item = await prisma.menuItem.create({
       data: {
-        name,
-        description: description ?? null,
-        ingredients: ingredients ?? "",
+        name: name.slice(0, 120),
+        description,
+        ingredients,
         price,
-        imageUrl: imageUrl ?? null,
-        available: available ?? true,
-        isPopular: isPopular ?? false,
+        imageUrl,
+        available,
+        isPopular,
         categoryId: resolvedCategoryId,
         restaurantId: session.restaurantId,
       },

@@ -1,16 +1,75 @@
-import { prisma } from "@/lib/prisma";
+﻿import { prisma } from "@/lib/prisma";
 import { getSessionFromRequest } from "@/lib/session";
-import { subscribeEvents, broadcastEvent } from "@/lib/cache";
+import { subscribeEvents } from "@/lib/cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+type Scopes = {
+  owner: boolean;
+  userId: string | null;
+  restaurantId: string | null;
+  tableCode: string | null;
+};
+
+async function resolveScopes(req: Request): Promise<{ scopes: Scopes } | { error: Response }> {
+  const url = new URL(req.url);
+  const session = await getSessionFromRequest(req);
+
+  const owner = url.searchParams.get("owner") === "1" || url.searchParams.get("owner") === "true";
+  const userId = url.searchParams.get("user");
+  const restaurantId = url.searchParams.get("restaurant");
+  const tableCode = url.searchParams.get("table");
+
+  if (owner) {
+    if (session?.role !== "OWNER") {
+      return { error: Response.json({ error: "Unauthorized" }, { status: 401 }) };
+    }
+  }
+
+  if (userId) {
+    const allowed = session?.id === userId || session?.role === "OWNER";
+    if (!allowed) return { error: Response.json({ error: "Unauthorized" }, { status: 401 }) };
+  }
+
+  if (restaurantId) {
+    const allowed = !!session && (session.role === "OWNER" || session.restaurantId === restaurantId);
+    if (!allowed) return { error: Response.json({ error: "Unauthorized" }, { status: 401 }) };
+  }
+
+  if (tableCode) {
+    const table = await prisma.table.findUnique({
+      where: { code: tableCode },
+      select: { id: true, restaurantId: true },
+    });
+    if (!table) return { error: Response.json({ error: "Invalid table code" }, { status: 404 }) };
+
+    // Staff sessions may only subscribe to tables in their own restaurant.
+    if (session && session.role !== "OWNER" && session.restaurantId !== table.restaurantId) {
+      return { error: Response.json({ error: "Unauthorized" }, { status: 401 }) };
+    }
+  }
+
+  return {
+    scopes: {
+      owner,
+      userId: userId || null,
+      restaurantId: restaurantId || null,
+      tableCode: tableCode || null,
+    },
+  };
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const isSSE = url.searchParams.get("sse") === "1";
 
+  const resolved = await resolveScopes(req);
+  if ("error" in resolved) return resolved.error;
+  const { scopes } = resolved;
+
   if (isSSE) {
-    return handleSSE(req);
+    return handleSSE(req, scopes);
   }
 
   const sinceParam = url.searchParams.get("since");
@@ -20,13 +79,10 @@ export async function GET(req: Request) {
   const sinceDate = new Date(Math.max(Number.isFinite(since) ? since : now - 1000, lowerBound.getTime()));
 
   const or: Record<string, unknown>[] = [];
-  if (url.searchParams.get("owner")) or.push({ scope: "owner" });
-  const userId = url.searchParams.get("user");
-  if (userId) or.push({ scope: "user", scopeId: userId });
-  const restaurantId = url.searchParams.get("restaurant");
-  if (restaurantId) or.push({ scope: "restaurant", scopeId: restaurantId });
-  const code = url.searchParams.get("table");
-  if (code) or.push({ scope: "table", scopeId: code });
+  if (scopes.owner) or.push({ scope: "owner" });
+  if (scopes.userId) or.push({ scope: "user", scopeId: scopes.userId });
+  if (scopes.restaurantId) or.push({ scope: "restaurant", scopeId: scopes.restaurantId });
+  if (scopes.tableCode) or.push({ scope: "table", scopeId: scopes.tableCode });
 
   try {
     if (or.length === 0) {
@@ -67,18 +123,17 @@ export async function GET(req: Request) {
   }
 }
 
-function buildChannelKeys(req: Request): string[] {
-  const url = new URL(req.url);
+function buildChannelKeys(scopes: Scopes): string[] {
   const keys: string[] = [];
-  if (url.searchParams.get("owner")) keys.push("owner");
-  if (url.searchParams.get("restaurant")) keys.push(`r:${url.searchParams.get("restaurant")}`);
-  if (url.searchParams.get("user")) keys.push(`u:${url.searchParams.get("user")}`);
-  if (url.searchParams.get("table")) keys.push(`t:${url.searchParams.get("table")}`);
+  if (scopes.owner) keys.push("owner");
+  if (scopes.restaurantId) keys.push(`r:${scopes.restaurantId}`);
+  if (scopes.userId) keys.push(`u:${scopes.userId}`);
+  if (scopes.tableCode) keys.push(`t:${scopes.tableCode}`);
   return keys;
 }
 
-function handleSSE(req: Request) {
-  const channelKeys = buildChannelKeys(req);
+function handleSSE(_req: Request, scopes: Scopes) {
+  const channelKeys = buildChannelKeys(scopes);
 
   const encoder = new TextEncoder();
   let cancelled = false;
@@ -105,7 +160,7 @@ function handleSSE(req: Request) {
         })
       );
 
-      req.signal.addEventListener("abort", () => {
+      _req.signal.addEventListener("abort", () => {
         cancelled = true;
         if (keepAliveTimer) clearInterval(keepAliveTimer);
         unsubs.forEach((u) => u());

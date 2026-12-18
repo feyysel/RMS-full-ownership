@@ -2,18 +2,32 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
 import { createSession } from "@/lib/session";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
-    const { phone, password } = await req.json();
+    const ip = getClientIp(req);
+    const limited = await rateLimit({ key: `login:${ip}`, limit: 20, windowMs: 10 * 60 * 1000 });
+    if (limited) return limited;
+
+    const body = await req.json().catch(() => null);
+    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
     if (!phone || !password) {
       return NextResponse.json(
         { error: "Phone number and password are required" },
         { status: 400 }
       );
     }
+
+    const accountLimited = await rateLimit({
+      key: `login-account:${phone.toLowerCase()}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (accountLimited) return accountLimited;
 
     const user = await prisma.user.findUnique({
       where: { phone: phone.trim() },

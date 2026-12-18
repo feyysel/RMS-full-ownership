@@ -27,10 +27,21 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { name, phone, password, role, restaurantId } = await req.json();
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    const role = typeof body?.role === "string" ? body.role : "";
+    const restaurantId = typeof body?.restaurantId === "string" ? body.restaurantId : undefined;
 
     if (!name || !phone || !password || !ASSIGNABLE_ROLES[role]) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+    if (name.length > 100 || phone.length > 30) {
+      return NextResponse.json({ error: "Invalid name or phone number" }, { status: 400 });
+    }
+    if (password.length < 6) {
+      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
     }
 
     if (role === "MANAGER" && session.role !== "OWNER") {
@@ -54,7 +65,7 @@ export async function POST(req: Request) {
     }
 
     const exists = await prisma.user.findUnique({
-      where: { phone: phone.trim() },
+      where: { phone },
     });
     if (exists) {
       return NextResponse.json({ error: "Phone number already in use" }, { status: 409 });
@@ -63,9 +74,9 @@ export async function POST(req: Request) {
     const user = await prisma.user.create({
       data: {
         name,
-        phone: phone.trim(),
+        phone,
         passwordHash: await hashPassword(password),
-        role,
+        role: role as "MANAGER" | "CASHIER" | "KITCHEN" | "WAITER",
         restaurantId: targetRestaurantId,
       },
     });
@@ -79,7 +90,17 @@ export async function POST(req: Request) {
       body: `${user.name} (${user.role.toLowerCase()}) has been added to your team.`,
     });
 
-    return NextResponse.json({ user });
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        role: user.role,
+        isActive: user.isActive,
+        createdAt: user.createdAt,
+        restaurantId: user.restaurantId,
+      },
+    });
   } catch (err) {
     console.error("create user error", err);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });

@@ -80,8 +80,15 @@ export default function KitchenPage() {
   }, []);
 
   React.useEffect(() => {
-    refreshNow();
-  }, [refreshNow]);
+    let cancelled = false;
+    (async () => {
+      const res = await fetch("/api/kitchen/queue");
+      if (!cancelled && res.ok) setData(await res.json());
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const act = React.useCallback(async (orderId: string, action: "accept" | "cook" | "ready") => {
     const labels: Record<string, string> = {

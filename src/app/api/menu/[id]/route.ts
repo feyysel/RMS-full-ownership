@@ -18,16 +18,25 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (!existing || existing.restaurantId !== session.restaurantId)
       return NextResponse.json({ error: "Menu item not found" }, { status: 404 });
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
     const data: Record<string, unknown> = {};
-    if (typeof body.name === "string") data.name = body.name;
-    if (typeof body.description === "string") data.description = body.description;
-    if (typeof body.ingredients === "string") data.ingredients = body.ingredients;
-    if (typeof body.price === "number") data.price = body.price;
-    if (typeof body.imageUrl === "string") data.imageUrl = body.imageUrl;
-    if (typeof body.available === "boolean") data.available = body.available;
-    if (typeof body.isPopular === "boolean") data.isPopular = body.isPopular;
-    if (typeof body.categoryId === "string") data.categoryId = body.categoryId;
+    if (typeof body?.name === "string") data.name = body.name.trim();
+    if (typeof body?.description === "string") data.description = body.description.trim();
+    if (typeof body?.ingredients === "string") data.ingredients = body.ingredients.trim();
+    if (typeof body?.price === "number" && Number.isFinite(body.price) && body.price >= 0) data.price = body.price;
+    if (typeof body?.imageUrl === "string") data.imageUrl = body.imageUrl;
+    if (body?.imageUrl === null) data.imageUrl = null;
+    if (typeof body?.available === "boolean") data.available = body.available;
+    if (typeof body?.isPopular === "boolean") data.isPopular = body.isPopular;
+    if (typeof body?.categoryId === "string") {
+      const category = await prisma.category.findFirst({
+        where: { id: body.categoryId, restaurantId: session.restaurantId! },
+        select: { id: true },
+      });
+      if (!category) return NextResponse.json({ error: "Category not found" }, { status: 400 });
+      data.categoryId = category.id;
+    }
+    if (body?.categoryId === null) data.categoryId = null;
 
     const item = await prisma.menuItem.update({ where: { id }, data });
 

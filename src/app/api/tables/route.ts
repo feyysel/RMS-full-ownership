@@ -71,9 +71,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
   try {
-    const { number, waiterId } = await req.json();
-    if (!number)
-      return NextResponse.json({ error: "Table number is required" }, { status: 400 });
+    const body = await req.json().catch(() => null);
+    const number = typeof body?.number === "number" && Number.isInteger(body.number) ? body.number : NaN;
+    const waiterId = typeof body?.waiterId === "string" ? body.waiterId : null;
+    if (!Number.isFinite(number) || number <= 0 || number >= 100000)
+      return NextResponse.json({ error: "A valid table number is required" }, { status: 400 });
 
     const existing = await prisma.table.findUnique({
       where: { restaurantId_number: { restaurantId: session.restaurantId, number } },
@@ -81,11 +83,21 @@ export async function POST(req: Request) {
     if (existing)
       return NextResponse.json({ error: "Table number already exists" }, { status: 409 });
 
+    let validatedWaiterId: string | null = null;
+    if (waiterId) {
+      const waiter = await prisma.user.findFirst({
+        where: { id: waiterId, restaurantId: session.restaurantId, role: "WAITER", isActive: true },
+        select: { id: true },
+      });
+      if (!waiter) return NextResponse.json({ error: "Waiter not found" }, { status: 400 });
+      validatedWaiterId = waiter.id;
+    }
+
     const { randomUUID } = await import("node:crypto");
     const table = await prisma.table.create({
       data: {
         number,
-        waiterId: waiterId ?? null,
+        waiterId: validatedWaiterId,
         restaurantId: session.restaurantId,
         code: `T${session.restaurantId.slice(0, 6)}-${number}-${randomUUID().slice(0, 4)}`,
       },

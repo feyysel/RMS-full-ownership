@@ -92,7 +92,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
 
   try {
-    const { action, collectedAmount, discount, discountReason, paymentMethod, reason } = await req.json();
+    const body = await req.json().catch(() => null);
+    const action = typeof body?.action === "string" ? body.action : "";
+    const collectedAmount = body?.collectedAmount;
+    const discount = body?.discount;
+    const discountReason = body?.discountReason;
+    const paymentMethod = body?.paymentMethod;
+    const reason = body?.reason;
     const def = ACTIONS[action];
     if (!def) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     if (!def.roles.includes(session.role))
@@ -130,7 +136,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
         ? Math.max(0, Math.round(Number(collectedAmount) * 100) / 100)
         : null;
 
-    if (collected != null && !Number.isFinite(collected))
+    if (collected != null && (!Number.isFinite(collected) || collected > 10_000_000))
       return NextResponse.json({ error: "Invalid amount collected" }, { status: 400 });
 
     let paymentMethodValue: PaymentMethod | null = null;
@@ -144,16 +150,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
       (action === "void" || action === "refund" || action === "refund-decline") &&
       reason &&
       typeof reason === "string"
-        ? reason.trim()
+        ? reason.trim().slice(0, 500)
         : null;
 
     const discountValue =
       action === "complete" && discount != null
-        ? Math.max(0, Math.round(Number(discount) * 100) / 100)
+        ? Math.min(1_000_000, Math.max(0, Math.round(Number(discount) * 100) / 100))
         : 0;
     const discountReasonValue =
       action === "complete" && discountReason && typeof discountReason === "string"
-        ? discountReason.trim()
+        ? discountReason.trim().slice(0, 200)
         : null;
 
     const updated = await prisma.$transaction(async (tx) => {

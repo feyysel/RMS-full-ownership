@@ -6,11 +6,15 @@ const inflight = new Map<string, Promise<unknown>>();
 
 export function useFetch<T>(url: string | null, deps: unknown[] = []) {
   const [data, setData] = React.useState<T | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(Boolean(url));
   const [error, setError] = React.useState<string | null>(null);
 
-  const refresh = React.useCallback(async () => {
-    if (!url) return;
+  const refresh = React.useCallback(async (showLoading = false) => {
+    if (!url) {
+      setLoading(false);
+      return;
+    }
+    if (showLoading) setLoading(true);
     try {
       let p = inflight.get(url);
       if (!p) {
@@ -32,8 +36,10 @@ export function useFetch<T>(url: string | null, deps: unknown[] = []) {
   }, [url]);
 
   React.useEffect(() => {
-    setLoading(true);
-    refresh();
+    const id = setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 

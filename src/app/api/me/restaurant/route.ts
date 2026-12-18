@@ -29,9 +29,13 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
   try {
-    const { logoUrl } = await req.json();
-    if (logoUrl !== null && typeof logoUrl !== "string") {
+    const body = await req.json().catch(() => null);
+    const logoUrl = body?.logoUrl;
+    if (logoUrl !== null && logoUrl !== undefined && typeof logoUrl !== "string") {
       return NextResponse.json({ error: "logoUrl must be a string or null" }, { status: 400 });
+    }
+    if (typeof logoUrl === "string" && logoUrl.length > 2048) {
+      return NextResponse.json({ error: "logoUrl is too long" }, { status: 400 });
     }
 
     const restaurant = await prisma.restaurant.update({

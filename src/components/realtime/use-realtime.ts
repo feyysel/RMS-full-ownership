@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 
@@ -60,16 +60,20 @@ function buildParams(channels: RealtimeChannel[]): URLSearchParams {
 function useSSE(
   channels: RealtimeChannel[],
   onEvent: (event: RealtimeEvent) => void,
-  setConnected: (v: boolean) => void
+  setConnected: (v: boolean) => void,
+  enabled: boolean
 ) {
   const onEventRef = React.useRef(onEvent);
-  onEventRef.current = onEvent;
+  React.useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
   const channelsKey = channels
     .map((c) => (c.scope === "restaurant" || c.scope === "user" ? `${c.scope}:${c.id}` : c.scope === "table" ? `table:${c.code}` : "owner"))
     .join("|");
 
   React.useEffect(() => {
-    if (channels.length === 0) return;
+    if (!enabled || channels.length === 0) return;
 
     const sseParams = buildParams(channels);
     sseParams.set("sse", "1");
@@ -170,22 +174,26 @@ function useSSE(
       eventSource?.close();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [channelsKey, setConnected]);
+  }, [channelsKey, enabled, setConnected]);
 }
 
 function useFallbackPolling(
   channels: RealtimeChannel[],
   onEvent: (event: RealtimeEvent) => void,
-  setConnected: (v: boolean) => void
+  setConnected: (v: boolean) => void,
+  enabled: boolean
 ) {
   const onEventRef = React.useRef(onEvent);
-  onEventRef.current = onEvent;
+  React.useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
   const channelsKey = channels
     .map((c) => (c.scope === "restaurant" || c.scope === "user" ? `${c.scope}:${c.id}` : c.scope === "table" ? `table:${c.code}` : "owner"))
     .join("|");
 
   React.useEffect(() => {
-    if (channels.length === 0) return;
+    if (!enabled || channels.length === 0) return;
 
     const params = buildParams(channels);
 
@@ -257,7 +265,7 @@ function useFallbackPolling(
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [channelsKey, setConnected]);
+  }, [channelsKey, enabled, setConnected]);
 }
 
 export function useRealtime(
@@ -270,7 +278,7 @@ export function useRealtime(
 
   React.useEffect(() => {
     handlerRef.current = onEvent;
-  });
+  }, [onEvent]);
 
   const wrappedHandler = React.useCallback((evt: RealtimeEvent) => {
     setLastEvent(evt);
@@ -279,11 +287,8 @@ export function useRealtime(
 
   const hasSSESupport = typeof EventSource !== "undefined";
 
-  if (hasSSESupport) {
-    useSSE(channels, wrappedHandler, setConnected);
-  } else {
-    useFallbackPolling(channels, wrappedHandler, setConnected);
-  }
+  useSSE(channels, wrappedHandler, setConnected, hasSSESupport);
+  useFallbackPolling(channels, wrappedHandler, setConnected, !hasSSESupport);
 
   return { connected, lastEvent };
 }
