@@ -62,7 +62,8 @@ export const ModelName = {
   BellCall: 'BellCall',
   Notification: 'Notification',
   EventLog: 'EventLog',
-  PushSubscription: 'PushSubscription'
+  PushSubscription: 'PushSubscription',
+  Expense: 'Expense'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -271,6 +272,21 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const ExpenseScalarFieldEnum = {
+  id: 'id',
+  restaurantId: 'restaurantId',
+  title: 'title',
+  category: 'category',
+  amount: 'amount',
+  note: 'note',
+  incurredAt: 'incurredAt',
+  createdById: 'createdById',
+  createdAt: 'createdAt'
+} as const
+
+export type ExpenseScalarFieldEnum = (typeof ExpenseScalarFieldEnum)[keyof typeof ExpenseScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -22,6 +22,7 @@ model User {
   receipts          Receipt[]          @relation("ReceiptKitchen")
   tables            Table[]            @relation("TableWaiter")
   pushSubscriptions PushSubscription[]
+  expensesCreated   Expense[]          @relation("ExpenseCreatedBy")
   restaurant        Restaurant?        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([restaurantId, role])
@@ -45,6 +46,7 @@ model Restaurant {
   receipts      Receipt[]
   tables        Table[]
   users         User[]
+  expenses      Expense[]
 }
 
 model Table {
@@ -296,4 +298,21 @@ model PushSubscription {
   @@index([userId])
   @@index([restaurantId])
   @@index([endpoint])
+}
+
+model Expense {
+  id           String     @id @default(cuid())
+  restaurantId String
+  title        String
+  category     String?
+  amount       Float
+  note         String?
+  incurredAt   DateTime   @default(now())
+  createdById  String?
+  createdAt    DateTime   @default(now())
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdBy    User?      @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, incurredAt])
+  @@index([restaurantId, createdAt])
 }

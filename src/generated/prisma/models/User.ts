@@ -212,6 +212,7 @@ export type UserWhereInput = {
   receipts?: Prisma.ReceiptListRelationFilter
   tables?: Prisma.TableListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  expensesCreated?: Prisma.ExpenseListRelationFilter
   restaurant?: Prisma.XOR<Prisma.RestaurantNullableScalarRelationFilter, Prisma.RestaurantWhereInput> | null
 }
 
@@ -230,6 +231,7 @@ export type UserOrderByWithRelationInput = {
   receipts?: Prisma.ReceiptOrderByRelationAggregateInput
   tables?: Prisma.TableOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
+  expensesCreated?: Prisma.ExpenseOrderByRelationAggregateInput
   restaurant?: Prisma.RestaurantOrderByWithRelationInput
 }
 
@@ -251,6 +253,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   receipts?: Prisma.ReceiptListRelationFilter
   tables?: Prisma.TableListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
+  expensesCreated?: Prisma.ExpenseListRelationFilter
   restaurant?: Prisma.XOR<Prisma.RestaurantNullableScalarRelationFilter, Prisma.RestaurantWhereInput> | null
 }, "id" | "phone">
 
@@ -296,6 +299,7 @@ export type UserCreateInput = {
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -314,6 +318,7 @@ export type UserUncheckedCreateInput = {
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUpdateInput = {
@@ -330,6 +335,7 @@ export type UserUpdateInput = {
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -348,6 +354,7 @@ export type UserUncheckedUpdateInput = {
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -591,6 +598,22 @@ export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
 }
 
+export type UserCreateNestedOneWithoutExpensesCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutExpensesCreatedInput, Prisma.UserUncheckedCreateWithoutExpensesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutExpensesCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutExpensesCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutExpensesCreatedInput, Prisma.UserUncheckedCreateWithoutExpensesCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutExpensesCreatedInput
+  upsert?: Prisma.UserUpsertWithoutExpensesCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutExpensesCreatedInput, Prisma.UserUpdateWithoutExpensesCreatedInput>, Prisma.UserUncheckedUpdateWithoutExpensesCreatedInput>
+}
+
 export type UserCreateWithoutRestaurantInput = {
   id?: string
   name: string
@@ -605,6 +628,7 @@ export type UserCreateWithoutRestaurantInput = {
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserUncheckedCreateWithoutRestaurantInput = {
@@ -621,6 +645,7 @@ export type UserUncheckedCreateWithoutRestaurantInput = {
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutRestaurantInput = {
@@ -676,6 +701,7 @@ export type UserCreateWithoutTablesInput = {
   cashierOrders?: Prisma.OrderCreateNestedManyWithoutCashierInput
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -693,6 +719,7 @@ export type UserUncheckedCreateWithoutTablesInput = {
   cashierOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCashierInput
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutTablesInput = {
@@ -724,6 +751,7 @@ export type UserUpdateWithoutTablesInput = {
   cashierOrders?: Prisma.OrderUpdateManyWithoutCashierNestedInput
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -741,6 +769,7 @@ export type UserUncheckedUpdateWithoutTablesInput = {
   cashierOrders?: Prisma.OrderUncheckedUpdateManyWithoutCashierNestedInput
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -756,6 +785,7 @@ export type UserCreateWithoutOrdersInput = {
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -773,6 +803,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -793,6 +824,7 @@ export type UserCreateWithoutCashierOrdersInput = {
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -810,6 +842,7 @@ export type UserUncheckedCreateWithoutCashierOrdersInput = {
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutCashierOrdersInput = {
@@ -841,6 +874,7 @@ export type UserUpdateWithoutOrdersInput = {
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -858,6 +892,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUpsertWithoutCashierOrdersInput = {
@@ -884,6 +919,7 @@ export type UserUpdateWithoutCashierOrdersInput = {
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -901,6 +937,7 @@ export type UserUncheckedUpdateWithoutCashierOrdersInput = {
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutReceiptsInput = {
@@ -916,6 +953,7 @@ export type UserCreateWithoutReceiptsInput = {
   cashierOrders?: Prisma.OrderCreateNestedManyWithoutCashierInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -933,6 +971,7 @@ export type UserUncheckedCreateWithoutReceiptsInput = {
   cashierOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCashierInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutReceiptsInput = {
@@ -964,6 +1003,7 @@ export type UserUpdateWithoutReceiptsInput = {
   cashierOrders?: Prisma.OrderUpdateManyWithoutCashierNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -981,6 +1021,7 @@ export type UserUncheckedUpdateWithoutReceiptsInput = {
   cashierOrders?: Prisma.OrderUncheckedUpdateManyWithoutCashierNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -996,6 +1037,7 @@ export type UserCreateWithoutNotificationsInput = {
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -1013,6 +1055,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -1044,6 +1087,7 @@ export type UserUpdateWithoutNotificationsInput = {
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -1061,6 +1105,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutPushSubscriptionsInput = {
@@ -1076,6 +1121,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   cashierOrders?: Prisma.OrderCreateNestedManyWithoutCashierInput
   receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
+  expensesCreated?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
 }
 
@@ -1093,6 +1139,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   cashierOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCashierInput
   receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
   tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
+  expensesCreated?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
 }
 
 export type UserCreateOrConnectWithoutPushSubscriptionsInput = {
@@ -1124,6 +1171,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   cashierOrders?: Prisma.OrderUpdateManyWithoutCashierNestedInput
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
 }
 
@@ -1141,6 +1189,91 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   cashierOrders?: Prisma.OrderUncheckedUpdateManyWithoutCashierNestedInput
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserCreateWithoutExpensesCreatedInput = {
+  id?: string
+  name: string
+  phone: string
+  passwordHash: string
+  role: $Enums.Role
+  isActive?: boolean
+  createdAt?: Date | string
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutWaiterInput
+  cashierOrders?: Prisma.OrderCreateNestedManyWithoutCashierInput
+  receipts?: Prisma.ReceiptCreateNestedManyWithoutKitchenInput
+  tables?: Prisma.TableCreateNestedManyWithoutWaiterInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+  restaurant?: Prisma.RestaurantCreateNestedOneWithoutUsersInput
+}
+
+export type UserUncheckedCreateWithoutExpensesCreatedInput = {
+  id?: string
+  name: string
+  phone: string
+  passwordHash: string
+  role: $Enums.Role
+  isActive?: boolean
+  createdAt?: Date | string
+  restaurantId?: string | null
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutWaiterInput
+  cashierOrders?: Prisma.OrderUncheckedCreateNestedManyWithoutCashierInput
+  receipts?: Prisma.ReceiptUncheckedCreateNestedManyWithoutKitchenInput
+  tables?: Prisma.TableUncheckedCreateNestedManyWithoutWaiterInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutExpensesCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutExpensesCreatedInput, Prisma.UserUncheckedCreateWithoutExpensesCreatedInput>
+}
+
+export type UserUpsertWithoutExpensesCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutExpensesCreatedInput, Prisma.UserUncheckedUpdateWithoutExpensesCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutExpensesCreatedInput, Prisma.UserUncheckedCreateWithoutExpensesCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutExpensesCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutExpensesCreatedInput, Prisma.UserUncheckedUpdateWithoutExpensesCreatedInput>
+}
+
+export type UserUpdateWithoutExpensesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutWaiterNestedInput
+  cashierOrders?: Prisma.OrderUpdateManyWithoutCashierNestedInput
+  receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
+  tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  restaurant?: Prisma.RestaurantUpdateOneWithoutUsersNestedInput
+}
+
+export type UserUncheckedUpdateWithoutExpensesCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  restaurantId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutWaiterNestedInput
+  cashierOrders?: Prisma.OrderUncheckedUpdateManyWithoutCashierNestedInput
+  receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
+  tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyRestaurantInput = {
@@ -1167,6 +1300,7 @@ export type UserUpdateWithoutRestaurantInput = {
   receipts?: Prisma.ReceiptUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRestaurantInput = {
@@ -1183,6 +1317,7 @@ export type UserUncheckedUpdateWithoutRestaurantInput = {
   receipts?: Prisma.ReceiptUncheckedUpdateManyWithoutKitchenNestedInput
   tables?: Prisma.TableUncheckedUpdateManyWithoutWaiterNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  expensesCreated?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutRestaurantInput = {
@@ -1207,6 +1342,7 @@ export type UserCountOutputType = {
   receipts: number
   tables: number
   pushSubscriptions: number
+  expensesCreated: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1216,6 +1352,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   receipts?: boolean | UserCountOutputTypeCountReceiptsArgs
   tables?: boolean | UserCountOutputTypeCountTablesArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
+  expensesCreated?: boolean | UserCountOutputTypeCountExpensesCreatedArgs
 }
 
 /**
@@ -1270,6 +1407,13 @@ export type UserCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtim
   where?: Prisma.PushSubscriptionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountExpensesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ExpenseWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1286,6 +1430,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   receipts?: boolean | Prisma.User$receiptsArgs<ExtArgs>
   tables?: boolean | Prisma.User$tablesArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  expensesCreated?: boolean | Prisma.User$expensesCreatedArgs<ExtArgs>
   restaurant?: boolean | Prisma.User$restaurantArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -1333,6 +1478,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   receipts?: boolean | Prisma.User$receiptsArgs<ExtArgs>
   tables?: boolean | Prisma.User$tablesArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
+  expensesCreated?: boolean | Prisma.User$expensesCreatedArgs<ExtArgs>
   restaurant?: boolean | Prisma.User$restaurantArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1352,6 +1498,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     receipts: Prisma.$ReceiptPayload<ExtArgs>[]
     tables: Prisma.$TablePayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
+    expensesCreated: Prisma.$ExpensePayload<ExtArgs>[]
     restaurant: Prisma.$RestaurantPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1763,6 +1910,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   receipts<T extends Prisma.User$receiptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$receiptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReceiptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tables<T extends Prisma.User$tablesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$tablesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TablePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  expensesCreated<T extends Prisma.User$expensesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$expensesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   restaurant<T extends Prisma.User$restaurantArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$restaurantArgs<ExtArgs>>): Prisma.Prisma__RestaurantClient<runtime.Types.Result.GetResult<Prisma.$RestaurantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2343,6 +2491,30 @@ export type User$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.PushSubscriptionScalarFieldEnum | Prisma.PushSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * User.expensesCreated
+ */
+export type User$expensesCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Expense
+   */
+  select?: Prisma.ExpenseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Expense
+   */
+  omit?: Prisma.ExpenseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ExpenseInclude<ExtArgs> | null
+  where?: Prisma.ExpenseWhereInput
+  orderBy?: Prisma.ExpenseOrderByWithRelationInput | Prisma.ExpenseOrderByWithRelationInput[]
+  cursor?: Prisma.ExpenseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ExpenseScalarFieldEnum | Prisma.ExpenseScalarFieldEnum[]
 }
 
 /**
