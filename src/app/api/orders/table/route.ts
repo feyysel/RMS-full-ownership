@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const orders = await prisma.order.findMany({
       where: {
         OR: [{ tableId: table.id }, { sourceTableCode: code }],
-        status: { in: ["PENDING", "ACCEPTED", "COOKING", "READY", "SERVED", "COMPLETED"] },
+        status: { in: ["PENDING", "TAKEN", "PAID", "ACCEPTED", "COOKING", "READY", "SERVED", "COMPLETED", "CANCELLED"] },
       },
       include: {
         items: { select: { id: true, name: true, price: true, quantity: true, status: true } },

@@ -126,22 +126,57 @@ export default function TableMenuPage({
   const [orders, setOrders] = React.useState<TrackedOrder[]>(() =>
     typeof window === "undefined" ? [] : loadOrders(code)
   );
+  const [lastSyncedAt, setLastSyncedAt] = React.useState<number | null>(null);
+
+  const mergeOrders = React.useCallback((incoming: TrackedOrder[]) => {
+    setOrders((prev) => {
+      const byId = new Map<string, TrackedOrder>();
+      for (const o of incoming) byId.set(o.id, o);
+      // Keep very recent local orders that may not be in the server response yet.
+      for (const o of prev) {
+        if (!byId.has(o.id)) {
+          const ageMs = Date.now() - new Date(o.createdAt).getTime();
+          if (ageMs < 2 * 60 * 1000) byId.set(o.id, o);
+        }
+      }
+      const next = Array.from(byId.values()).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      saveOrders(code, next);
+      return next;
+    });
+  }, [code]);
+
+  const refreshOrders = React.useCallback(async () => {
+    try {
+      const res = await fetch(`/api/orders/table?code=${encodeURIComponent(code)}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const incoming = Array.isArray(data?.orders) ? (data.orders as TrackedOrder[]) : [];
+      mergeOrders(incoming);
+      setLastSyncedAt(Date.now());
+    } catch {
+      // Keep existing local state; realtime/poll will retry.
+    }
+  }, [code, mergeOrders]);
 
   const channels = React.useMemo(() => [{ scope: "table" as const, code }], [code]);
 
   const { connected } = useRealtime(channels, (evt) => {
-    if (evt.type === "ORDER_UPDATE") {
+    if (evt.type === "ORDER_UPDATE" || evt.type === "ORDER_STATUS_CHANGED") {
       const p = evt.payload as {
-        id: string;
+        id?: string;
+        orderId?: string;
         status?: string;
         receipt?: { subtotal: number; tax: number; total: number } | null;
         total?: number;
         orderNumber?: number;
       };
-      if (p.id) {
+      const orderId = p.id ?? p.orderId;
+      if (orderId) {
         setOrders((prev) => {
           const next = prev.map((o) =>
-            o.id === p.id
+            o.id === orderId
               ? {
                   ...o,
                   status: p.status ?? o.status,
@@ -153,6 +188,7 @@ export default function TableMenuPage({
           saveOrders(code, next);
           return next;
         });
+        void refreshOrders();
       }
     }
     if (evt.type === "BELL") {
@@ -175,7 +211,7 @@ export default function TableMenuPage({
         setMenu(await res.json());
       }
     } catch {
-      setMenuError("Network error — please try again.");
+      setMenuError("Network error - please try again.");
     } finally {
       setLoadingMenu(false);
     }
@@ -184,6 +220,7 @@ export default function TableMenuPage({
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshMenu();
+    void refreshOrders();
     fetch(`/api/bell?code=${encodeURIComponent(code)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -192,6 +229,19 @@ export default function TableMenuPage({
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
+
+  React.useEffect(() => {
+    if (connected) {
+      void refreshOrders();
+    }
+  }, [connected, refreshOrders]);
+
+  React.useEffect(() => {
+    const id = setInterval(() => {
+      void refreshOrders();
+    }, 15000);
+    return () => clearInterval(id);
+  }, [refreshOrders]);
 
   const activeOrders = orders.filter((o) =>
     ["PENDING", "TAKEN", "PAID", "ACCEPTED", "COOKING", "READY"].includes(o.status)
