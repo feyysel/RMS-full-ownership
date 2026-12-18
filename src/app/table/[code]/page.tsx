@@ -386,8 +386,8 @@ export default function TableMenuPage({
         <div className="absolute -top-40 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-gold/[0.08] blur-[140px]" />
       </div>
 
-      <header className="sticky top-0 z-30 border-b border-zinc-200 dark:border-white/[0.06] bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+      <header className="sticky top-2 z-30 mx-3 mt-2 rounded-2xl border border-white/40 bg-white/55 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.35)] backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-950/55">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-gold to-gold-dark shadow-[0_8px_30px_-8px_rgba(212,163,75,0.6)]">
               <UtensilsCrossed className="h-5 w-5 text-zinc-950" />
@@ -557,7 +557,7 @@ export default function TableMenuPage({
         )}
       </AnimatePresence>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 dark:border-white/[0.06] bg-background/90 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur-xl sm:px-6">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/40 bg-white/60 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 shadow-[0_-10px_40px_-20px_rgba(0,0,0,0.25)] backdrop-blur-2xl sm:px-6 dark:border-white/10 dark:bg-zinc-950/65">
         <div className="mx-auto flex max-w-5xl items-center gap-3">
           <button
             onClick={() => setOrdersOpen(true)}

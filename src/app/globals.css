@@ -3,43 +3,45 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f5f2;
+  --background: #f4f1eb;
   --foreground: #1c1917;
   --espresso-solid: #17130d;
 
-  --surface: #ffffff;
-  --surface-subtle: #fbfaf8;
-  --surface-strong: #ffffff;
-  --card-border: rgba(28, 25, 23, 0.12);
+  --surface: rgba(255,255,255,0.72);
+  --surface-subtle: rgba(255,255,255,0.56);
+  --surface-strong: rgba(255,255,255,0.88);
+  --card-border: rgba(255, 255, 255, 0.55);
   --border-soft: rgba(28, 25, 23, 0.08);
-  --muted: #78716c;
+  --muted: #6f6a65;
   --subtle: #a8a29e;
   --hover: rgba(28, 25, 23, 0.05);
   --hover-strong: rgba(28, 25, 23, 0.08);
-  --glass-line: rgba(28, 25, 23, 0.1);
-  --ghost-line: rgba(28, 25, 23, 0.14);
-  --elevated: #ffffff;
-  --shadow-soft: 0 20px 60px -24px rgba(28, 25, 23, 0.35);
+  --glass-line: rgba(255, 255, 255, 0.65);
+  --ghost-line: rgba(28, 25, 23, 0.12);
+  --elevated: rgba(255,255,255,0.82);
+  --shadow-soft: 0 24px 80px -28px rgba(28, 25, 23, 0.28);
+  --glass-blur: 22px;
 }
 
 .dark {
-  --background: #0a0a0b;
-  --foreground: #fafafa;
+  --background: #09090c;
+  --foreground: #fafaf9;
   --espresso-solid: #17130d;
 
-  --surface: #16161a;
-  --surface-subtle: #101014;
-  --surface-strong: #1c1c21;
+  --surface: rgba(20, 20, 24, 0.62);
+  --surface-subtle: rgba(16, 16, 20, 0.52);
+  --surface-strong: rgba(28, 28, 34, 0.78);
   --card-border: rgba(255, 255, 255, 0.1);
   --border-soft: rgba(255, 255, 255, 0.06);
-  --muted: #a1a1aa;
-  --subtle: #636363;
+  --muted: #a8a29e;
+  --subtle: #71717a;
   --hover: rgba(255, 255, 255, 0.06);
   --hover-strong: rgba(255, 255, 255, 0.12);
-  --glass-line: rgba(255, 255, 255, 0.1);
+  --glass-line: rgba(255, 255, 255, 0.12);
   --ghost-line: rgba(255, 255, 255, 0.14);
-  --elevated: #101014;
-  --shadow-soft: 0 20px 60px -20px rgba(0, 0, 0, 0.6);
+  --elevated: rgba(18, 18, 22, 0.78);
+  --shadow-soft: 0 28px 90px -28px rgba(0, 0, 0, 0.72);
+  --glass-blur: 24px;
 }
 
 @theme inline {
@@ -61,128 +63,54 @@
   --animate-shimmer: shimmer 2s linear infinite;
 }
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px);} to { opacity: 1; transform: translateY(0);} }
+@keyframes pulse-soft { 0%,100%{opacity:1;} 50%{opacity:.45;} }
+@keyframes shimmer { 0%{background-position:-200% 0;} 100%{background-position:200% 0;} }
+@keyframes marquee-x { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
 
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes marquee-x {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
+html { scroll-behavior: smooth; }
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 900px 500px at 10% -10%, rgba(212,163,75,0.18), transparent 60%),
+    radial-gradient(ellipse 700px 420px at 90% 0%, rgba(120,113,108,0.12), transparent 55%),
+    radial-gradient(ellipse 900px 700px at 50% 120%, rgba(212,163,75,0.10), transparent 60%);
+  background-attachment: fixed;
 }
+.dark body, body.dark { }
 
-::selection {
-  background: rgba(212, 163, 75, 0.35);
-  color: var(--foreground);
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(212, 163, 75, 0.35) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: rgba(212, 163, 75, 0.3);
-  border-radius: 999px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
+::selection { background: rgba(212, 163, 75, 0.35); color: var(--foreground); }
+* { scrollbar-width: thin; scrollbar-color: rgba(212, 163, 75, 0.35) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: rgba(212, 163, 75, 0.3); border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
 
 @utility glass {
-  background: linear-gradient(
-    160deg,
-    var(--surface-subtle),
-    color-mix(in srgb, var(--foreground) 2%, transparent)
-  );
-  backdrop-filter: blur(16px);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface-strong) 82%, transparent), color-mix(in srgb, var(--surface) 70%, transparent));
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,0.25);
 }
-
 @utility glass-strong {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--surface-strong) 92%, var(--background)),
-    var(--surface-strong)
-  );
-  backdrop-filter: blur(24px);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface-strong) 92%, transparent), color-mix(in srgb, var(--surface) 82%, transparent));
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
   border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,0.35);
 }
-
 @utility gold-gradient-text {
-  background: linear-gradient(120deg, #f3d38a, #d4a34b 45%, #b97f2a);
+  background: linear-gradient(120deg, #f6dc9b, #d4a34b 45%, #b97f2a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-
-@utility gold-gradient {
-  background: linear-gradient(120deg, #f3d38a, #d4a34b 45%, #b97f2a);
-}
-
-@utility ring-glow {
-  box-shadow: 0 0 0 1px rgba(212, 163, 75, 0.25),
-    0 8px 40px -8px rgba(212, 163, 75, 0.4);
-}
-
-@utility shadow-soft {
-  box-shadow: var(--shadow-soft);
-}
-
-@utility text-balance {
-  text-wrap: balance;
-}
-
-@utility no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
+@utility gold-gradient { background: linear-gradient(120deg, #f3d38a, #d4a34b 45%, #b97f2a); }
+@utility ring-glow { box-shadow: 0 0 0 1px rgba(212, 163, 75, 0.25), 0 8px 40px -8px rgba(212, 163, 75, 0.4); }
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility text-balance { text-wrap: balance; }
+@utility no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }

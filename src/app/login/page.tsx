@@ -71,7 +71,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="glass-strong rounded-3xl p-8 shadow-soft">
+        <div className="glass-strong rounded-[28px] p-8 shadow-soft">
           <form onSubmit={onSubmit} className="space-y-5">
             <div>
               <Label htmlFor="phone">Phone number</Label>
@@ -132,7 +132,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 rounded-2xl border border-zinc-200 bg-white/60 p-4 dark:border-white/[0.07] dark:bg-white/[0.02]">
+          <div className="mt-6 rounded-2xl border border-white/50 bg-white/45 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-widest text-zinc-500">
               Demo accounts
             </p>
@@ -190,7 +190,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-zinc-200 bg-white/60 p-4 dark:border-white/[0.07] dark:bg-white/[0.02]">
+          <div className="mt-6 rounded-2xl border border-white/50 bg-white/45 p-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">
               Don&apos;t have an account?
             </p>

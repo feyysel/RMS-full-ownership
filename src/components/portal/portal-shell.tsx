@@ -278,8 +278,8 @@ export function PortalShell({
   );
 
   return (
-    <div className="min-h-screen bg-background lg:pl-[260px]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] border-r border-zinc-200 bg-surface/90 backdrop-blur-xl lg:block dark:border-white/[0.06] dark:bg-[#0d0d0f]/90">
+    <div className="min-h-screen bg-background lg:pl-[280px]">
+      <aside className="fixed inset-y-2 left-2 z-40 hidden w-[264px] rounded-[28px] border border-white/40 bg-white/55 shadow-[0_20px_80px_-30px_rgba(0,0,0,0.35)] backdrop-blur-2xl lg:block dark:border-white/10 dark:bg-zinc-950/55">
         {sidebar}
       </aside>
 
@@ -298,7 +298,7 @@ export function PortalShell({
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed inset-y-0 left-0 z-50 w-[280px] border-r border-zinc-200 bg-surface lg:hidden dark:border-white/10 dark:bg-[#0d0d0f]"
+              className="fixed inset-y-2 left-2 z-50 w-[280px] rounded-[28px] border border-white/40 bg-white/80 shadow-2xl backdrop-blur-2xl lg:hidden dark:border-white/10 dark:bg-zinc-950/90"
             >
               {sidebar}
             </motion.aside>
@@ -306,7 +306,7 @@ export function PortalShell({
         )}
       </AnimatePresence>
 
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-zinc-200 bg-background/80 px-4 backdrop-blur-xl sm:px-6 dark:border-white/[0.06] dark:bg-[#0a0a0b]/80">
+      <header className="sticky top-2 z-30 mx-3 mt-2 flex h-16 items-center gap-3 rounded-2xl border border-white/40 bg-white/55 px-4 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.35)] backdrop-blur-2xl sm:px-6 dark:border-white/10 dark:bg-zinc-950/55">
         <button
           onClick={() => setDrawerOpen(true)}
           className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white lg:hidden"
@@ -365,7 +365,7 @@ export function PortalShell({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.97 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl backdrop-blur-xl sm:w-96 dark:border-white/10 dark:bg-zinc-950/95 dark:shadow-soft"
+                  className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-white/50 bg-white/80 shadow-2xl backdrop-blur-2xl sm:w-96 dark:border-white/10 dark:bg-zinc-950/85"
                 >
                   <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-white/[0.06]">
                     <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Notifications</p>
