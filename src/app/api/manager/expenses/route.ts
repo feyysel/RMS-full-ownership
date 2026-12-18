@@ -1,6 +1,7 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRoles } from "@/lib/guard";
+import { getCached, setCached } from "@/lib/cache";
 
 export const runtime = "nodejs";
 
@@ -69,19 +70,28 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const { period, from, to, label } = getRange(url);
+  const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
+  const limit = Math.min(10, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
+  const skip = (page - 1) * limit;
 
   const where = {
     restaurantId: session.restaurantId,
     incurredAt: { gte: from, lte: to },
   };
 
-  const [expenses, expenseAgg, revenueAgg, orderCount] = await Promise.all([
+  const cacheKey = `expenses:${session.restaurantId}:${period}:${from.toISOString()}:${to.toISOString()}:${page}:${limit}`;
+  const cached = getCached<unknown>(cacheKey);
+  if (cached) return NextResponse.json(cached);
+
+  const [expenses, totalCount, expenseAgg, revenueAgg, orderCount] = await Promise.all([
     prisma.expense.findMany({
       where,
       orderBy: [{ incurredAt: "desc" }, { createdAt: "desc" }],
-      take: 200,
+      skip,
+      take: limit,
       include: { createdBy: { select: { id: true, name: true } } },
     }),
+    prisma.expense.count({ where }),
     prisma.expense.aggregate({
       where,
       _sum: { amount: true },
@@ -109,7 +119,7 @@ export async function GET(req: Request) {
   const totalExpenses = expenseAgg._sum.amount ?? 0;
   const netProfit = Math.round((revenue - totalExpenses) * 100) / 100;
 
-  return NextResponse.json({
+  const result = {
     period,
     label,
     from: from.toISOString(),
@@ -122,7 +132,17 @@ export async function GET(req: Request) {
       expenseCount: expenseAgg._count,
     },
     expenses,
-  });
+    pagination: {
+      page,
+      limit,
+      total: totalCount,
+      totalPages: Math.max(1, Math.ceil(totalCount / limit)),
+      hasMore: skip + expenses.length < totalCount,
+    },
+  };
+
+  setCached(cacheKey, result, 15_000);
+  return NextResponse.json(result);
 }
 
 export async function POST(req: Request) {
@@ -162,6 +182,10 @@ export async function POST(req: Request) {
       },
       include: { createdBy: { select: { id: true, name: true } } },
     });
+
+    const { invalidateCache } = await import("@/lib/cache");
+    invalidateCache(`^expenses:${session.restaurantId}:`);
+    invalidateCache(`^report:${session.restaurantId}:`);
 
     return NextResponse.json({ expense }, { status: 201 });
   } catch (err) {

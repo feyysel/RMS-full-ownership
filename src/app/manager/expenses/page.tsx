@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { Plus, Trash2, Wallet, TrendingUp, TrendingDown, ReceiptText, Calendar } from "lucide-react";
@@ -38,6 +38,7 @@ type ExpensesResponse = {
   to: string;
   summary: Summary;
   expenses: Expense[];
+  pagination: { page: number; limit: number; total: number; totalPages: number; hasMore: boolean };
 };
 
 function currentMonth() {
@@ -57,7 +58,10 @@ export default function ExpensesPage() {
   const [from, setFrom] = React.useState(todayStr());
   const [to, setTo] = React.useState(todayStr());
   const [data, setData] = React.useState<ExpensesResponse | null>(null);
+  const [items, setItems] = React.useState<Expense[]>([]);
+  const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
+  const [loadingMore, setLoadingMore] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [form, setForm] = React.useState({
@@ -68,10 +72,11 @@ export default function ExpensesPage() {
     incurredAt: todayStr(),
   });
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
+  const load = React.useCallback(async (nextPage = 1, append = false) => {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     try {
-      const params = new URLSearchParams({ period });
+      const params = new URLSearchParams({ period, page: String(nextPage), limit: "10" });
       if (period === "month") params.set("month", month);
       if (period === "year") params.set("year", year);
       if (period === "custom") {
@@ -81,16 +86,20 @@ export default function ExpensesPage() {
       const res = await fetch(`/api/manager/expenses?${params.toString()}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load expenses");
-      setData(json);
+      const typed = json as ExpensesResponse;
+      setData(typed);
+      setPage(nextPage);
+      setItems((prev) => (append ? [...prev, ...typed.expenses] : typed.expenses));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load expenses");
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [period, month, year, from, to]);
 
   React.useEffect(() => {
-    void load();
+    void load(1, false);
   }, [load]);
 
   async function createExpense(e: React.FormEvent) {
@@ -113,7 +122,7 @@ export default function ExpensesPage() {
       toast.success("Expense added");
       setOpen(false);
       setForm({ title: "", category: "", amount: "", note: "", incurredAt: todayStr() });
-      await load();
+      await load(1, false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save expense");
     } finally {
@@ -122,7 +131,7 @@ export default function ExpensesPage() {
   }
 
   async function deleteExpense(id: string) {
-    if (!confirm("Delete this expense?")) return;
+    if (!confirm("Delete this expense? This cannot be undone.")) return;
     const res = await fetch(`/api/manager/expenses/${id}`, { method: "DELETE" });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -130,7 +139,7 @@ export default function ExpensesPage() {
       return;
     }
     toast.success("Expense deleted");
-    await load();
+    await load(1, false);
   }
 
   const summary = data?.summary;
@@ -154,7 +163,7 @@ export default function ExpensesPage() {
               <Label>Period</Label>
               <select
                 value={period}
-                onChange={(e) => setPeriod(e.target.value as "month" | "year" | "custom")}
+                onChange={(e) => { setPage(1); setPeriod(e.target.value as "month" | "year" | "custom"); }}
                 className="flex h-11 w-full rounded-2xl border border-zinc-200 dark:border-white/[0.1] bg-white dark:bg-zinc-950/70 px-4 py-2 text-sm"
               >
                 <option value="month">Monthly</option>
@@ -191,7 +200,7 @@ export default function ExpensesPage() {
             )}
 
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => void load()}>
+              <Button variant="outline" onClick={() => void load(1, false)}>
                 <Calendar className="h-4 w-4" /> Apply
               </Button>
               {data && <Badge tone="zinc">{data.label}</Badge>}
@@ -201,13 +210,13 @@ export default function ExpensesPage() {
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard title="Revenue" value={summary?.revenue ?? 0} icon={TrendingUp} tone="emerald" loading={loading} />
-        <SummaryCard title="Expenses" value={summary?.totalExpenses ?? 0} icon={Wallet} tone="rose" loading={loading} />
-        <SummaryCard title="Net Profit" value={summary?.netProfit ?? 0} icon={(summary?.netProfit ?? 0) >= 0 ? TrendingUp : TrendingDown} tone={(summary?.netProfit ?? 0) >= 0 ? "gold" : "rose"} loading={loading} />
+        <SummaryCard title="Revenue" value={summary?.revenue ?? 0} icon={TrendingUp} tone="emerald" loading={loading && !data} />
+        <SummaryCard title="Expenses" value={summary?.totalExpenses ?? 0} icon={Wallet} tone="rose" loading={loading && !data} />
+        <SummaryCard title="Net Profit" value={summary?.netProfit ?? 0} icon={(summary?.netProfit ?? 0) >= 0 ? TrendingUp : TrendingDown} tone={(summary?.netProfit ?? 0) >= 0 ? "gold" : "rose"} loading={loading && !data} />
         <Card>
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Activity</p>
-            {loading ? (
+            {loading && !data ? (
               <div className="mt-3 space-y-2"><Skeleton className="h-8 w-24" /><Skeleton className="h-4 w-32" /></div>
             ) : (
               <>
@@ -227,13 +236,13 @@ export default function ExpensesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
+          {loading && !data ? (
             <div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14" />)}</div>
-          ) : !data || data.expenses.length === 0 ? (
+          ) : items.length === 0 ? (
             <p className="py-8 text-center text-sm text-zinc-500">No expenses recorded for this period.</p>
           ) : (
             <div className="space-y-2">
-              {data.expenses.map((expense) => (
+              {items.map((expense) => (
                 <div key={expense.id} className="flex flex-col gap-3 rounded-2xl border border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -252,6 +261,24 @@ export default function ExpensesPage() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {data && data.pagination.total > 0 && (
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-white/[0.06]">
+              <p className="text-sm text-zinc-500">
+                Showing {items.length} of {data.pagination.total}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => void load(1, false)} disabled={loading || loadingMore}>
+                  Refresh
+                </Button>
+                {data.pagination.hasMore && (
+                  <Button size="sm" onClick={() => void load(page + 1, true)} disabled={loadingMore}>
+                    {loadingMore ? "Loading..." : "Load more"}
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </CardContent>

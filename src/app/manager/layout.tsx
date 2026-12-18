@@ -35,6 +35,8 @@ export default async function ManagerLayout({ children }: LayoutProps<"/manager"
     { label: "Ingredients", href: "/manager/ingredients", icon: "Package" },
     { label: "Tables", href: "/manager/tables", icon: "Grid3X3" },
     { label: "Expenses & Profit", href: "/manager/expenses", icon: "Wallet" },
+    { label: "Order History", href: "/manager/orders", icon: "ScrollText" },
+    { label: "Reports", href: "/manager/reports", icon: "BarChart3" },
     { label: "Refunds", href: "/manager/refunds", icon: "RotateCcw" },
     { label: "Audit", href: "/manager/audit", icon: "ScrollText" },
     ...(session.role === "OWNER"

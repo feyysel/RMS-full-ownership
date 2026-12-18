@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRoles } from "@/lib/guard";
+import { invalidateCache } from "@/lib/cache";
 
 export const runtime = "nodejs";
 
@@ -18,5 +19,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   }
 
   await prisma.expense.delete({ where: { id } });
+  invalidateCache(`^expenses:${session.restaurantId}:`);
+    invalidateCache(`^report:${session.restaurantId}:`);
   return NextResponse.json({ ok: true });
 }
