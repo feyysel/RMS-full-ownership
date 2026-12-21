@@ -30,17 +30,43 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const daysParam = url.searchParams.get("days");
-  const days = daysParam ? Math.max(1, Math.min(90, Number(daysParam) || 30)) : 30;
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const days = daysParam ? Math.max(1, Math.min(365, Number(daysParam) || 30)) : 30;
+  const fromParam = url.searchParams.get("from");
+  const toParam = url.searchParams.get("to");
+  const action = (url.searchParams.get("type") || url.searchParams.get("action") || "").trim();
+  const method = (url.searchParams.get("method") || url.searchParams.get("paymentMethod") || "").trim().toUpperCase();
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
+
+  let from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  let to: Date | undefined;
+  if (fromParam) { const d = new Date(fromParam); if (!Number.isNaN(d.getTime())) { d.setHours(0,0,0,0); from = d; } }
+  if (toParam) { const d = new Date(toParam); if (!Number.isNaN(d.getTime())) { d.setHours(23,59,59,999); to = d; } }
+
   const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
   const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "20") || 20));
   const skip = (page - 1) * limit;
 
-  const where = {
-    scope: "restaurant" as const,
+  const andFilters: any[] = [];
+  if (action && AUDIT_TYPES.includes(action)) andFilters.push({ type: action });
+  if (method) andFilters.push({ payload: { path: ["paymentMethod"], equals: method } });
+  if (q) {
+    const qOr: any[] = [
+      { payload: { path: ["by"], string_contains: q } },
+      { payload: { path: ["reason"], string_contains: q } },
+      { payload: { path: ["tableLabel"], string_contains: q } },
+      { payload: { path: ["paymentMethod"], string_contains: q.toUpperCase() } },
+    ];
+    const n = Number(q);
+    if (Number.isFinite(n) && n > 0) qOr.push({ payload: { path: ["orderNumber"], equals: n } });
+    andFilters.push({ OR: qOr });
+  }
+
+  const where: any = {
+    scope: "restaurant",
     scopeId: session.restaurantId,
-    type: { in: AUDIT_TYPES },
-    createdAt: { gte: since },
+    type: action && AUDIT_TYPES.includes(action) ? action : { in: AUDIT_TYPES },
+    createdAt: { gte: from, ...(to ? { lte: to } : {}) },
+    ...(andFilters.length ? { AND: andFilters } : {}),
   };
 
   const [rows, total] = await Promise.all([

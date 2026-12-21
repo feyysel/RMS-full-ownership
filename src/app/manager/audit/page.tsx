@@ -49,13 +49,30 @@ export default function ManagerAudit() {
   const [events, setEvents] = React.useState<AuditEvent[] | null>(null);
   const [restaurantId, setRestaurantId] = React.useState<string | null>(null);
   const [days, setDays] = React.useState("30");
+  const [q, setQ] = React.useState("");
+  const [action, setAction] = React.useState("");
+  const [method, setMethod] = React.useState("");
+  const [from, setFrom] = React.useState("");
+  const [to, setTo] = React.useState("");
   const [page, setPage] = React.useState(1);
   const [total, setTotal] = React.useState(0);
   const [totalPages, setTotalPages] = React.useState(1);
   const limit = 20;
 
-  async function refreshNow(nextPage = page) {
-    const res = await fetch(`/api/manager/audit?days=${days}&page=${nextPage}&limit=${limit}`, { cache: "no-store" });
+  async function refreshNow(nextPage = page, overrides?: Partial<{q:string;action:string;method:string;from:string;to:string;days:string}>) {
+    const qq = (overrides?.q ?? q).trim();
+    const aa = overrides?.action ?? action;
+    const mm = overrides?.method ?? method;
+    const ff = overrides?.from ?? from;
+    const tt = overrides?.to ?? to;
+    const dd = overrides?.days ?? days;
+    const params = new URLSearchParams({ page: String(nextPage), limit: String(limit), days: dd });
+    if (qq) params.set("q", qq);
+    if (aa) params.set("type", aa);
+    if (mm) params.set("method", mm);
+    if (ff) params.set("from", ff);
+    if (tt) params.set("to", tt);
+    const res = await fetch(`/api/manager/audit?${params.toString()}`, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       setEvents(json.events ?? []);
@@ -78,14 +95,54 @@ export default function ManagerAudit() {
     <div>
       <PageHeader title="Audit Trail" description="A clear, complete history of payments, voids and refunds — who did what and when." />
 
-      <div className="mb-5 flex items-center gap-3">
-        <ScrollText className="h-4 w-4 text-gold-dark dark:text-gold-light" />
-        <Select value={days} onChange={(e) => { setPage(1); setDays(e.target.value); }} className="w-44">
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="90">Last 90 days</option>
-        </Select>
-      </div>
+      <Card className="mb-5 p-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+          <div className="xl:col-span-2">
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Search</label>
+            <input value={q} onChange={(e)=>setQ(e.target.value)} onKeyDown={(e)=>{ if(e.key==='Enter'){ e.preventDefault(); void refreshNow(1); } }} placeholder="Name, order #, reason..." className="flex h-11 w-full rounded-2xl border border-white/60 bg-white/60 px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 backdrop-blur-md focus:border-gold/60 focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-100" />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Action</label>
+            <Select value={action} onChange={(e)=>setAction(e.target.value)}>
+              <option value="">All actions</option>
+              <option value="ORDER_PAYMENT">Payment</option>
+              <option value="ORDER_VOIDED">Void</option>
+              <option value="ORDER_REFUND_REQUESTED">Refund requested</option>
+              <option value="ORDER_REFUND_APPROVED">Refund approved</option>
+              <option value="ORDER_REFUND_DENIED">Refund denied</option>
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Method</label>
+            <Select value={method} onChange={(e)=>setMethod(e.target.value)}>
+              <option value="">All methods</option>
+              <option value="CASH">Cash</option>
+              <option value="CBE">CBE</option>
+              <option value="TELEBIRR">TeleBirr</option>
+              <option value="ABYSSINIA">Abyssinia</option>
+              <option value="POS">POS</option>
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">From</label>
+            <input type="date" value={from} onChange={(e)=>setFrom(e.target.value)} className="flex h-11 w-full rounded-2xl border border-white/60 bg-white/60 px-3.5 py-2 text-sm text-zinc-900 backdrop-blur-md focus:border-gold/60 focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-100" />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">To</label>
+            <input type="date" value={to} onChange={(e)=>setTo(e.target.value)} className="flex h-11 w-full rounded-2xl border border-white/60 bg-white/60 px-3.5 py-2 text-sm text-zinc-900 backdrop-blur-md focus:border-gold/60 focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-white/10 dark:bg-white/[0.05] dark:text-zinc-100" />
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Select value={days} onChange={(e) => { setPage(1); setDays(e.target.value); }} className="w-44">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="365">Last 365 days</option>
+          </Select>
+          <Button variant="outline" onClick={() => void refreshNow(1)}>Apply filters</Button>
+          <Button variant="ghost" onClick={() => { setQ(''); setAction(''); setMethod(''); setFrom(''); setTo(''); setDays('30'); setTimeout(()=>void refreshNow(1, {q:'',action:'',method:'',from:'',to:'',days:'30'}),0); }}>Clear</Button>
+        </div>
+      </Card>
 
       {!events ? (
         <div className="space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
