@@ -41,6 +41,9 @@ type ExpensesResponse = {
   pagination: { page: number; limit: number; total: number; totalPages: number; hasMore: boolean };
 };
 
+const expensesCache = new Map<string, { ts: number; data: ExpensesResponse }>();
+const EXPENSES_TTL = 30_000;
+
 function currentMonth() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -73,22 +76,32 @@ export default function ExpensesPage() {
     incurredAt: todayStr(),
   });
 
-  const load = React.useCallback(async (nextPage = 1, searchValue = search) => {
-    setLoading(true);
+  const load = React.useCallback(async (nextPage = 1, searchValue = search, force = false) => {
+    const params = new URLSearchParams({ period, page: String(nextPage), limit: "10" });
+    if (period === "month") params.set("month", month);
+    if (period === "year") params.set("year", year);
+    if (period === "custom") {
+      params.set("from", from);
+      params.set("to", to);
+    }
+    const sq = searchValue.trim();
+    if (sq) params.set("q", sq);
+    const key = params.toString();
+    const hit = expensesCache.get(key);
+    if (hit && (Date.now() - hit.ts < EXPENSES_TTL)) {
+      setData(hit.data);
+      setPage(nextPage);
+      setItems(hit.data.expenses);
+      setLoading(false);
+      if (!force) return;
+    }
+    if (!hit) setLoading(true);
     try {
-      const params = new URLSearchParams({ period, page: String(nextPage), limit: "10" });
-      if (period === "month") params.set("month", month);
-      if (period === "year") params.set("year", year);
-      if (period === "custom") {
-        params.set("from", from);
-        params.set("to", to);
-      }
-      const sq = searchValue.trim();
-      if (sq) params.set("q", sq);
-      const res = await fetch(`/api/manager/expenses?${params.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/manager/expenses?${key}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load expenses");
       const typed = json as ExpensesResponse;
+      expensesCache.set(key, { ts: Date.now(), data: typed });
       setData(typed);
       setPage(nextPage);
       setItems(typed.expenses);
@@ -123,7 +136,8 @@ export default function ExpensesPage() {
       toast.success("Expense added");
       setOpen(false);
       setForm({ title: "", category: "", amount: "", note: "", incurredAt: todayStr() });
-      await load(1);
+      expensesCache.clear();
+      await load(1, search, true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save expense");
     } finally {
@@ -140,7 +154,8 @@ export default function ExpensesPage() {
       return;
     }
     toast.success("Expense deleted");
-      await load(1);
+      expensesCache.clear();
+      await load(1, search, true);
   }
 
   const summary = data?.summary;

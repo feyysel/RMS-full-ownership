@@ -22,43 +22,56 @@ export async function GET(req: Request) {
         : { waiterId: assignedTo === session.id ? session.id : "__none__" }
       : {};
 
+  const url = new URL(req.url);
+  const pageRaw = url.searchParams.get("page");
+  const limitRaw = url.searchParams.get("limit");
+  const page = pageRaw ? Math.max(1, Number(pageRaw) || 1) : null;
+  const limit = limitRaw ? Math.min(100, Math.max(1, Number(limitRaw) || 20)) : null;
+  const skip = page && limit ? (page - 1) * limit : undefined;
+
   const scopeKey = session.role === "WAITER" ? `w:${session.id}` : "all";
-  const cacheKey = `tables:${session.restaurantId}:${scopeKey}`;
+  const cacheKey = `tables:${session.restaurantId}:${scopeKey}:${page ?? "all"}:${limit ?? "all"}`;
   const cached = getCached<unknown>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
-  const tables = await prisma.table.findMany({
-    where: { restaurantId: session.restaurantId, ...waiterFilter },
-    select: {
-      id: true,
-      number: true,
-      code: true,
-      status: true,
-      waiter: { select: { id: true, name: true } },
-      bellCalls: {
-        where: { status: "RINGING" },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, createdAt: true },
-      },
-      orders: {
-        where: {
-          status: { in: ["PENDING", "ACCEPTED", "COOKING", "READY", "SERVED"] },
+  const where = { restaurantId: session.restaurantId, ...waiterFilter };
+  const [tables, total] = await Promise.all([
+    prisma.table.findMany({
+      where,
+      select: {
+        id: true,
+        number: true,
+        code: true,
+        status: true,
+        waiter: { select: { id: true, name: true } },
+        bellCalls: {
+          where: { status: "RINGING" },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, createdAt: true },
         },
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          orderNumber: true,
-          status: true,
-          total: true,
-          waiter: { select: { id: true, name: true } },
-          items: { select: { id: true, name: true } },
+        orders: {
+          where: {
+            status: { in: ["PENDING", "ACCEPTED", "COOKING", "READY", "SERVED"] },
+          },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            total: true,
+            waiter: { select: { id: true, name: true } },
+            items: { select: { id: true, name: true } },
+          },
         },
       },
-    },
-    orderBy: { number: "asc" },
-  });
+      orderBy: { number: "asc" },
+      ...(skip !== undefined ? { skip } : {}),
+      ...(limit ? { take: limit } : {}),
+    }),
+    prisma.table.count({ where }),
+  ]);
 
-  const result = { tables };
+  const result = { tables, pagination: { page: page ?? 1, limit: limit ?? total, total, totalPages: limit ? Math.max(1, Math.ceil(total / limit)) : 1, hasMore: limit && page ? skip! + tables.length < total : false } };
   setCached(cacheKey, result, TABLES_TTL);
   return NextResponse.json(result);
 }

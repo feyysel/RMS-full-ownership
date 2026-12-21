@@ -28,22 +28,33 @@ export async function GET(req: Request) {
   if (!session.restaurantId)
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
-  const daysParam = new URL(req.url).searchParams.get("days");
+  const url = new URL(req.url);
+  const daysParam = url.searchParams.get("days");
   const days = daysParam ? Math.max(1, Math.min(90, Number(daysParam) || 30)) : 30;
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
+  const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "20") || 20));
+  const skip = (page - 1) * limit;
 
-  const rows = await prisma.eventLog.findMany({
-    where: {
-      scope: "restaurant",
-      scopeId: session.restaurantId,
-      type: { in: AUDIT_TYPES },
-      createdAt: { gte: since },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  });
+  const where = {
+    scope: "restaurant" as const,
+    scopeId: session.restaurantId,
+    type: { in: AUDIT_TYPES },
+    createdAt: { gte: since },
+  };
+
+  const [rows, total] = await Promise.all([
+    prisma.eventLog.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.eventLog.count({ where }),
+  ]);
 
   return NextResponse.json({
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasMore: skip + rows.length < total },
     events: rows.map((e) => {
       const p = (e.payload ?? {}) as Record<string, unknown>;
       return {

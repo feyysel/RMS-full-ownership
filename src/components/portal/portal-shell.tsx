@@ -204,6 +204,14 @@ export function PortalShell({
 
   const RoleIcon = ROLE_ICON[user.role] ?? LayoutDashboard;
 
+  React.useEffect(() => {
+    const id = window.setTimeout(() => {
+      for (const item of nav) router.prefetch(item.href);
+      router.prefetch("/account/password");
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [nav, router]);
+
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
@@ -226,6 +234,9 @@ export function PortalShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch
+              onMouseEnter={() => router.prefetch(item.href)}
+              onFocus={() => router.prefetch(item.href)}
               onClick={() => setDrawerOpen(false)}
               className={cn(
                 "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all",
@@ -250,6 +261,9 @@ export function PortalShell({
       <div className="space-y-2 px-4 pb-5">
         <Link
           href="/account/password"
+          prefetch
+          onMouseEnter={() => router.prefetch("/account/password")}
+          onFocus={() => router.prefetch("/account/password")}
           onClick={() => setDrawerOpen(false)}
           className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100"
         >

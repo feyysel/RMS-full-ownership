@@ -12,24 +12,35 @@ export async function GET(req: Request) {
   if (!session.restaurantId)
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
-  const orders = await prisma.order.findMany({
-    where: {
-      restaurantId: session.restaurantId,
-      refundStatus: "REQUESTED",
-      refunded: false,
-    },
-    orderBy: { refundRequestedAt: "desc" },
-    take: 100,
-    include: {
-      items: { select: { id: true, name: true, quantity: true, price: true } },
-      receipt: { select: { total: true, paymentMethod: true, paidAt: true } },
-      cashier: { select: { id: true, name: true } },
-      waiter: { select: { id: true, name: true } },
-      table: { select: { number: true } },
-    },
-  });
+  const url = new URL(req.url);
+  const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
+  const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
+  const skip = (page - 1) * limit;
+  const where = {
+    restaurantId: session.restaurantId,
+    refundStatus: "REQUESTED" as const,
+    refunded: false,
+  };
+
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: { refundRequestedAt: "desc" },
+      skip,
+      take: limit,
+      include: {
+        items: { select: { id: true, name: true, quantity: true, price: true } },
+        receipt: { select: { total: true, paymentMethod: true, paidAt: true } },
+        cashier: { select: { id: true, name: true } },
+        waiter: { select: { id: true, name: true } },
+        table: { select: { number: true } },
+      },
+    }),
+    prisma.order.count({ where }),
+  ]);
 
   return NextResponse.json({
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasMore: skip + orders.length < total },
     refunds: orders.map((o) => ({
       id: o.id,
       orderNumber: o.orderNumber,

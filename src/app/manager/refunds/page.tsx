@@ -45,12 +45,22 @@ export default function ManagerRefunds() {
   const [decision, setDecision] = React.useState<"approve" | "decline" | null>(null);
   const [declineReason, setDeclineReason] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [total, setTotal] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const limit = 10;
 
-  async function refreshNow() {
-    const res = await fetch("/api/manager/refunds");
-    if (res.ok) setRefunds((await res.json()).refunds ?? []);
+  async function refreshNow(nextPage = page) {
+    const res = await fetch(`/api/manager/refunds?page=${nextPage}&limit=${limit}`, { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      setRefunds(json.refunds ?? []);
+      setTotal(json.pagination?.total ?? (json.refunds?.length ?? 0));
+      setTotalPages(json.pagination?.totalPages ?? 1);
+      setPage(json.pagination?.page ?? nextPage);
+    }
   }
-  const refresh = useDebouncedCallback(refreshNow, 300);
+  const refresh = useDebouncedCallback(() => { void refreshNow(1); }, 300);
 
   useRealtime(
     restaurantId ? [{ scope: "restaurant", id: restaurantId }] : [],
@@ -64,10 +74,7 @@ export default function ManagerRefunds() {
       .catch(() => {});
   }, []);
 
-  React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refreshNow();
-  }, []);
+  React.useEffect(() => { void refreshNow(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   function ask(r: Refund, decision: "approve" | "decline") {
     setActing(r);
@@ -100,7 +107,7 @@ export default function ManagerRefunds() {
           : `Refund declined for Order #${acting.orderNumber}`
       );
       setActing(null);
-      refresh();
+      void refreshNow(page);
     } catch {
       toast.error("Network error");
     } finally {
@@ -221,6 +228,17 @@ export default function ManagerRefunds() {
           </div>
         </form>
       </Modal>
+
+      {refunds && total > 0 && (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-zinc-500">Showing {(page - 1) * limit + (refunds.length ? 1 : 0)}-{(page - 1) * limit + refunds.length} of {total}</p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void refreshNow(Math.max(1, page - 1))} disabled={page <= 1}>Previous</Button>
+            <span className="min-w-[90px] text-center text-sm text-zinc-500">Page {page} / {totalPages}</span>
+            <Button variant="outline" size="sm" onClick={() => void refreshNow(Math.min(totalPages, page + 1))} disabled={page >= totalPages}>Next</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

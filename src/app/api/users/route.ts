@@ -119,21 +119,48 @@ export async function GET(req: Request) {
     );
   }
 
-  let users;
+  const url = new URL(req.url);
+  const pageRaw = url.searchParams.get("page");
+  const limitRaw = url.searchParams.get("limit");
+  const page = pageRaw ? Math.max(1, Number(pageRaw) || 1) : null;
+  const limit = limitRaw ? Math.min(100, Math.max(1, Number(limitRaw) || 20)) : (pageRaw ? 20 : null);
+  const skip = page && limit ? (page - 1) * limit : undefined;
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+  const roleFilter = (url.searchParams.get("role") || "").trim().toUpperCase();
+
+  let where: Record<string, unknown>;
   if (session.role === "OWNER") {
     const treeIds = await treeRestaurantIds(session.restaurantId);
-    users = await prisma.user.findMany({
-      where: { restaurantId: { in: treeIds } },
+    where = { restaurantId: { in: treeIds } };
+  } else {
+    where = { restaurantId: session.restaurantId, role: { in: ["WAITER", "KITCHEN", "CASHIER"] } };
+  }
+  if (q) {
+    where.AND = [
+      { OR: [
+        { name: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+      ] }
+    ];
+  }
+  if (roleFilter && ["OWNER","MANAGER","WAITER","KITCHEN","CASHIER"].includes(roleFilter)) {
+    if (session.role === "MANAGER" && !["WAITER","KITCHEN","CASHIER"].includes(roleFilter)) {
+      // ignore forbidden role filter for manager
+    } else {
+      where.role = roleFilter;
+    }
+  }
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
       include: { restaurant: { select: { id: true, name: true } } },
       orderBy: [{ role: "asc" }, { createdAt: "desc" }],
-    });
-  } else {
-    users = await prisma.user.findMany({
-      where: { restaurantId: session.restaurantId, role: { in: ["WAITER", "KITCHEN", "CASHIER"] } },
-      include: { restaurant: { select: { id: true, name: true } } },
-      orderBy: { createdAt: "desc" },
-    });
-  }
+      ...(skip !== undefined ? { skip } : {}),
+      ...(limit ? { take: limit } : {}),
+    }),
+    prisma.user.count({ where }),
+  ]);
 
   return NextResponse.json({
     users: users.map((u) => ({
@@ -146,5 +173,6 @@ export async function GET(req: Request) {
       restaurantId: u.restaurantId,
       restaurantName: u.restaurant?.name ?? null,
     })),
+    pagination: { page: page ?? 1, limit: limit ?? total, total, totalPages: limit ? Math.max(1, Math.ceil(total / limit)) : 1, hasMore: limit && page ? (skip! + users.length < total) : false },
   });
 }
