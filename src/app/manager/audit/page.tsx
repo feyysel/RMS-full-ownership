@@ -196,6 +196,41 @@ export default function ManagerAudit() {
           </div>
         </div>
       )}
+
+      <Modal open={!!selected} onClose={() => setSelected(null)} title={selected ? `${selected.label}${selected.orderNumber != null ? ` — Order #${selected.orderNumber}` : ""}` : "Audit detail"} description={selected ? `${formatDate(selected.createdAt)} ${formatTime(selected.createdAt)}` : ""} className="max-w-2xl">
+        {selected && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Badge tone={EVENT_TONE[selected.type] ?? "zinc"}>{selected.label}</Badge>
+              {selected.paymentMethod && <Badge tone="teal">{PAYMENT_LABEL[selected.paymentMethod] ?? selected.paymentMethod}</Badge>}
+              {selected.orderNumber != null && <Badge tone="zinc">Order #{selected.orderNumber}</Badge>}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Detail label="Actor" value={selected.actor ?? "Unknown"} />
+              <Detail label="Table" value={selected.tableLabel ?? "—"} />
+              <Detail label="Amount" value={selected.amount != null ? formatCurrency(selected.amount) : "—"} />
+              <Detail label="Method" value={selected.paymentMethod ? (PAYMENT_LABEL[selected.paymentMethod] ?? selected.paymentMethod) : "—"} />
+              <Detail label="Order ID" value={selected.orderId ?? "—"} />
+              <Detail label="Time" value={`${formatDate(selected.createdAt)} ${formatTime(selected.createdAt)}`} />
+            </div>
+            {selected.reason && (
+              <div className="rounded-xl border border-zinc-200/70 bg-white/50 p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Reason</p>
+                <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">{selected.reason}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-zinc-200/70 bg-white/50 p-3 dark:border-white/[0.06] dark:bg-white/[0.03]">
+      <p className="text-xs uppercase tracking-wider text-zinc-500">{label}</p>
+      <p className="mt-1 break-words text-sm font-medium text-zinc-900 dark:text-zinc-100">{value}</p>
     </div>
   );
 }
