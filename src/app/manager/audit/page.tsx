@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/stat-card";
 import { formatCurrency, formatDate, formatTime, timeAgo } from "@/lib/utils";
@@ -57,6 +58,7 @@ export default function ManagerAudit() {
   const [page, setPage] = React.useState(1);
   const [total, setTotal] = React.useState(0);
   const [totalPages, setTotalPages] = React.useState(1);
+  const [selected, setSelected] = React.useState<AuditEvent | null>(null);
   const limit = 20;
 
   async function refreshNow(nextPage = page, overrides?: Partial<{q:string;action:string;method:string;from:string;to:string;days:string}>) {
@@ -159,7 +161,7 @@ export default function ManagerAudit() {
             const Icon = EVENT_ICON[e.type] ?? ScrollText;
             const tone = EVENT_TONE[e.type] ?? "zinc";
             return (
-              <div key={e.id} className="flex items-start gap-4 rounded-2xl border border-white/40 bg-white/55 p-4 shadow-soft backdrop-blur-xl dark:border-white/[0.08] dark:bg-white/[0.04]">
+              <button type="button" key={e.id} onClick={() => setSelected(e)} className="flex w-full items-start gap-4 rounded-2xl border border-white/40 bg-white/55 p-4 text-left shadow-soft backdrop-blur-xl transition-colors hover:border-gold/30 hover:bg-white/75 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:bg-white/[0.07]">
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${tone === "rose" ? "bg-rose-500/10 ring-rose-500/20" : tone === "amber" ? "bg-amber-500/10 ring-amber-500/20" : tone === "sky" ? "bg-sky-500/10 ring-sky-500/20" : "bg-emerald-500/10 ring-emerald-500/20"}`}>
                   <Icon className={`h-5 w-5 ${tone === "rose" ? "text-rose-500" : tone === "amber" ? "text-amber-500" : tone === "sky" ? "text-sky-500" : "text-emerald-500"}`} />
                 </div>
@@ -178,7 +180,7 @@ export default function ManagerAudit() {
                   </p>
                   {e.reason && <p className="mt-1.5 rounded-lg bg-white/50 px-2.5 py-1.5 text-xs text-zinc-600 dark:bg-white/[0.03] dark:text-zinc-300"><span className="font-semibold text-zinc-700 dark:text-zinc-200">Reason:</span> {e.reason}</p>}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
