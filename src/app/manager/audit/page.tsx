@@ -89,7 +89,9 @@ export default function ManagerAudit() {
     fetch("/api/me").then((r) => r.json()).then((d) => setRestaurantId(d.user?.restaurantId ?? null)).catch(() => {});
   }, []);
 
-  React.useEffect(() => { void refreshNow(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [days]);
+  const debouncedSearch = useDebouncedCallback(() => { void refreshNow(1); }, 350);
+  React.useEffect(() => { debouncedSearch(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [q]);
+  React.useEffect(() => { void refreshNow(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [days, action, method, from, to]);
 
   return (
     <div>
@@ -139,8 +141,7 @@ export default function ManagerAudit() {
             <option value="90">Last 90 days</option>
             <option value="365">Last 365 days</option>
           </Select>
-          <Button variant="outline" onClick={() => void refreshNow(1)}>Apply filters</Button>
-          <Button variant="ghost" onClick={() => { setQ(''); setAction(''); setMethod(''); setFrom(''); setTo(''); setDays('30'); setTimeout(()=>void refreshNow(1, {q:'',action:'',method:'',from:'',to:'',days:'30'}),0); }}>Clear</Button>
+          <Button variant="ghost" onClick={() => { setQ(''); setAction(''); setMethod(''); setFrom(''); setTo(''); setDays('30'); }}>Clear</Button>
         </div>
       </Card>
 
