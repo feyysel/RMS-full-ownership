@@ -73,13 +73,26 @@ export async function GET(req: Request) {
   const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
   const limit = Math.min(10, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
   const skip = (page - 1) * limit;
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
 
-  const where = {
+  const baseWhere = {
     restaurantId: session.restaurantId,
     incurredAt: { gte: from, lte: to },
   };
+  const where = {
+    ...baseWhere,
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" as const } },
+            { category: { contains: q, mode: "insensitive" as const } },
+            { note: { contains: q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
 
-  const cacheKey = `expenses:${session.restaurantId}:${period}:${from.toISOString()}:${to.toISOString()}:${page}:${limit}`;
+  const cacheKey = `expenses:${session.restaurantId}:${period}:${from.toISOString()}:${to.toISOString()}:${page}:${limit}:${q.toLowerCase()}`;
   const cached = getCached<unknown>(cacheKey);
   if (cached) return NextResponse.json(cached);
 
@@ -93,7 +106,7 @@ export async function GET(req: Request) {
     }),
     prisma.expense.count({ where }),
     prisma.expense.aggregate({
-      where,
+      where: baseWhere,
       _sum: { amount: true },
       _count: true,
     }),

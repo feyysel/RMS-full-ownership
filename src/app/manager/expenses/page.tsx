@@ -57,11 +57,12 @@ export default function ExpensesPage() {
   const [year, setYear] = React.useState(String(new Date().getFullYear()));
   const [from, setFrom] = React.useState(todayStr());
   const [to, setTo] = React.useState(todayStr());
+  const [q, setQ] = React.useState("");
+  const [search, setSearch] = React.useState("");
   const [data, setData] = React.useState<ExpensesResponse | null>(null);
   const [items, setItems] = React.useState<Expense[]>([]);
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
-  const [loadingMore, setLoadingMore] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [form, setForm] = React.useState({
@@ -72,9 +73,8 @@ export default function ExpensesPage() {
     incurredAt: todayStr(),
   });
 
-  const load = React.useCallback(async (nextPage = 1, append = false) => {
-    if (append) setLoadingMore(true);
-    else setLoading(true);
+  const load = React.useCallback(async (nextPage = 1, searchValue = search) => {
+    setLoading(true);
     try {
       const params = new URLSearchParams({ period, page: String(nextPage), limit: "10" });
       if (period === "month") params.set("month", month);
@@ -83,23 +83,24 @@ export default function ExpensesPage() {
         params.set("from", from);
         params.set("to", to);
       }
+      const sq = searchValue.trim();
+      if (sq) params.set("q", sq);
       const res = await fetch(`/api/manager/expenses?${params.toString()}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load expenses");
       const typed = json as ExpensesResponse;
       setData(typed);
       setPage(nextPage);
-      setItems((prev) => (append ? [...prev, ...typed.expenses] : typed.expenses));
+      setItems(typed.expenses);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load expenses");
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
-  }, [period, month, year, from, to]);
+  }, [period, month, year, from, to, search]);
 
   React.useEffect(() => {
-    void load(1, false);
+    void load(1);
   }, [load]);
 
   async function createExpense(e: React.FormEvent) {
@@ -122,7 +123,7 @@ export default function ExpensesPage() {
       toast.success("Expense added");
       setOpen(false);
       setForm({ title: "", category: "", amount: "", note: "", incurredAt: todayStr() });
-      await load(1, false);
+      await load(1);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save expense");
     } finally {
@@ -139,7 +140,7 @@ export default function ExpensesPage() {
       return;
     }
     toast.success("Expense deleted");
-    await load(1, false);
+      await load(1);
   }
 
   const summary = data?.summary;
@@ -199,8 +200,12 @@ export default function ExpensesPage() {
               </>
             )}
 
+            <div className="w-full lg:w-64">
+              <Label>Search</Label>
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, category, note..." onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setSearch(q); void load(1, q); } }} />
+            </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => void load(1, false)}>
+              <Button variant="outline" onClick={() => { setSearch(q); void load(1, q); }}>
                 <Calendar className="h-4 w-4" /> Apply
               </Button>
               {data && <Badge tone="zinc">{data.label}</Badge>}
@@ -265,19 +270,18 @@ export default function ExpensesPage() {
           )}
 
           {data && data.pagination.total > 0 && (
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-white/[0.06]">
+            <div className="mt-4 flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-zinc-500">
-                Showing {items.length} of {data.pagination.total}
+                Showing {(data.pagination.page - 1) * data.pagination.limit + (items.length ? 1 : 0)}-{(data.pagination.page - 1) * data.pagination.limit + items.length} of {data.pagination.total}
               </p>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => void load(1, false)} disabled={loading || loadingMore}>
-                  Refresh
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => void load(Math.max(1, page - 1), q)} disabled={loading || page <= 1}>
+                  Previous
                 </Button>
-                {data.pagination.hasMore && (
-                  <Button size="sm" onClick={() => void load(page + 1, true)} disabled={loadingMore}>
-                    {loadingMore ? "Loading..." : "Load more"}
-                  </Button>
-                )}
+                <span className="min-w-[90px] text-center text-sm text-zinc-500">Page {data.pagination.page} / {data.pagination.totalPages}</span>
+                <Button variant="outline" size="sm" onClick={() => void load(Math.min(data.pagination.totalPages, page + 1), q)} disabled={loading || !data.pagination.hasMore}>
+                  Next
+                </Button>
               </div>
             </div>
           )}

@@ -34,7 +34,7 @@ const args = isPlain
   : ["--dbname", databaseUrl, "--clean", "--if-exists", "--no-owner", "--no-privileges", resolved];
 
 console.log(`Restoring ${resolved} using ${cmd}...`);
-const result = spawnSync(cmd, args, { stdio: "inherit", shell: process.platform === "win32" });
+const result = spawnSync(cmd, args, { stdio: "inherit", shell: false });
 
 if (result.error) {
   console.error(`Failed to run ${cmd}. Ensure PostgreSQL client tools are installed and ${cmd} is in PATH.`);
