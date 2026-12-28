@@ -197,7 +197,7 @@ export default function WaiterDashboard() {
     <div>
       <PageHeader
         title={`Welcome back, ${me?.name?.split(" ")[0] ?? "Waiter"}`}
-        description="Your tables and orders — synced live with the kitchen."
+        description="Your tables and active orders."
       />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">

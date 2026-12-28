@@ -18,32 +18,32 @@ const ROLES = [
   {
     icon: LayoutDashboard,
     title: "System Admin",
-    desc: "Oversee every restaurant, user and system-wide insight from one premium command center.",
+    desc: "Manage restaurants, users, and system activity in one place.",
   },
   {
     icon: Users,
     title: "Restaurant Manager",
-    desc: "Hire waiters and chefs, craft a stunning menu, and control pricing & ingredients live.",
+    desc: "Manage staff, menus, prices, and ingredients for the restaurant.",
   },
   {
     icon: ChefHat,
     title: "Kitchen",
-    desc: "Accept orders first-come-first-served, cook, and send detailed receipts to waiters.",
+    desc: "Receive orders, prepare them, and update order status.",
   },
   {
     icon: Coins,
     title: "Cashier",
-    desc: "Settle orders, take payments, and issue crisp receipts to every customer.",
+    desc: "Handle payments, receipts, and completed orders.",
   },
   {
     icon: BellRing,
     title: "Waiter",
-    desc: "Own your tables, take orders, get pinged the instant a customer rings the bell.",
+    desc: "Manage assigned tables, take orders, and respond to customer calls.",
   },
   {
     icon: ShoppingBag,
     title: "Customer",
-    desc: "Scan the table QR, browse ingredients & prices, order, and call service with a bell.",
+    desc: "Scan the table QR code, view the menu, place orders, and call for service.",
   },
 ];
 
@@ -84,7 +84,7 @@ export default function Home() {
             className="mb-6 inline-flex items-center gap-2 rounded-full border border-gold/25 bg-gold/[0.07] px-4 py-1.5 text-xs font-medium uppercase tracking-widest text-gold-dark dark:text-gold-light"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            The all-in-one restaurant OS
+            Restaurant management system
           </motion.div>
 
           <motion.h1
@@ -93,9 +93,9 @@ export default function Home() {
             transition={{ duration: 0.7, delay: 0.1 }}
             className="max-w-4xl font-display text-5xl font-semibold leading-[1.05] tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-7xl"
           >
-            One table.
+            Run your restaurant
             <br />
-            <span className="gold-gradient-text">Five worlds, live.</span>
+            <span className="gold-gradient-text">in one place.</span>
           </motion.h1>
 
           <motion.p
@@ -104,10 +104,7 @@ export default function Home() {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-500 dark:text-zinc-400 sm:text-lg"
           >
-            Admins govern. Managers curate. The kitchen cooks in real time.
-            Cashiers settle every order at the register. Waiters serve on
-            command. Customers order at the table — all synchronized instantly
-            through a premium, immersive interface.
+            Manage orders, staff, kitchen, cashier, and customer table ordering from one system.
           </motion.p>
 
           <motion.div
@@ -120,14 +117,14 @@ export default function Home() {
               href="/login"
               className="group inline-flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark px-8 text-base font-semibold text-zinc-950 shadow-[0_10px_40px_-10px_rgba(212,163,75,0.7)] transition-all hover:shadow-[0_14px_50px_-10px_rgba(212,163,75,0.9)]"
             >
-              Enter the suite
+              Sign in
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
               href="#roles"
               className="inline-flex h-12 items-center rounded-full border border-zinc-200 dark:border-white/10 px-8 text-base font-medium text-zinc-600 dark:text-zinc-300 transition-colors hover:border-gold/50 hover:text-gold-dark dark:hover:text-gold-light"
             >
-              Explore the roles
+              See roles
             </Link>
           </motion.div>
 
@@ -163,10 +160,10 @@ export default function Home() {
             className="mb-10 text-center"
           >
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-gold-dark dark:text-gold-light">
-              The ecosystem
+              Roles
             </p>
             <h2 className="font-display text-3xl font-semibold text-zinc-900 dark:text-zinc-50 sm:text-5xl">
-              Every seat has a superpower
+              Built for every role
             </h2>
           </motion.div>
 
@@ -195,7 +192,7 @@ export default function Home() {
       </main>
 
       <footer className="relative z-10 border-t border-zinc-200 dark:border-white/[0.06] py-8 text-center text-xs text-zinc-600 dark:text-zinc-400">
-        Plateform · Restaurant Management Suite — crafted for the modern table.
+        Plateform - Restaurant Management Suite
       </footer>
     </div>
   );
