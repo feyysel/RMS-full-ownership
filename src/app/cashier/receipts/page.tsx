@@ -43,6 +43,10 @@ export default function CashierReceipts() {
   const [refundFor, setRefundFor] = React.useState<Receipt | null>(null);
   const [refundReason, setRefundReason] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [total, setTotal] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const limit = 10;
 
   async function requestRefund(e: React.FormEvent) {
     e.preventDefault();
@@ -62,7 +66,7 @@ export default function CashierReceipts() {
       toast.success(`Refund requested for Order #${refundFor.orderNumber} — awaiting manager approval`);
       setRefundFor(null);
       setRefundReason("");
-      refresh();
+      void refreshNow(page);
     } catch {
       toast.error("Network error");
     } finally {
@@ -70,11 +74,17 @@ export default function CashierReceipts() {
     }
   }
 
-  async function refreshNow() {
-    const res = await fetch("/api/cashier/receipts");
-    if (res.ok) setData((await res.json()).receipts ?? []);
+  async function refreshNow(nextPage = page) {
+    const res = await fetch(`/api/cashier/receipts?page=${nextPage}&limit=${limit}`, { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      setData(json.receipts ?? []);
+      setTotal(json.pagination?.total ?? (json.receipts?.length ?? 0));
+      setTotalPages(json.pagination?.totalPages ?? 1);
+      setPage(json.pagination?.page ?? nextPage);
+    }
   }
-  const refresh = useDebouncedCallback(refreshNow, 250);
+  const refresh = useDebouncedCallback(() => { void refreshNow(1); }, 250);
 
   useRealtime(
     restaurantId ? [{ scope: "restaurant", id: restaurantId }] : [],
@@ -88,10 +98,7 @@ export default function CashierReceipts() {
       .catch(() => {});
   }, []);
 
-  React.useEffect(() => {
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  React.useEffect(() => { void refreshNow(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   const filtered =
     data?.filter((r) => {
@@ -259,6 +266,17 @@ export default function CashierReceipts() {
           </div>
         )}
       </Modal>
+
+      {data && total > 0 && (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-zinc-500">Showing {(page - 1) * limit + (filtered.length ? 1 : 0)}-{(page - 1) * limit + filtered.length} of {total}</p>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void refreshNow(Math.max(1, page - 1))} disabled={page <= 1}>Previous</Button>
+            <span className="min-w-[90px] text-center text-sm text-zinc-500">Page {page} / {totalPages}</span>
+            <Button variant="outline" size="sm" onClick={() => void refreshNow(Math.min(totalPages, page + 1))} disabled={page >= totalPages}>Next</Button>
+          </div>
+        </div>
+      )}
 
       <Modal
         open={refundFor !== null}

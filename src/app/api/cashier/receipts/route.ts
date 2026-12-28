@@ -11,26 +11,35 @@ export async function GET(req: Request) {
   if (!session.restaurantId)
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
-  const receipts = await prisma.receipt.findMany({
-    where: {
-      restaurantId: session.restaurantId,
-      ...(session.role === "CASHIER"
-        ? { order: { cashierId: session.id } }
-        : {}),
-    },
-    include: {
-      order: {
-        include: {
-          table: { select: { number: true } },
-          waiter: { select: { id: true, name: true } },
-          cashier: { select: { id: true, name: true } },
+  const url = new URL(req.url);
+  const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
+  const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
+  const skip = (page - 1) * limit;
+
+  const where = {
+    restaurantId: session.restaurantId,
+    ...(session.role === "CASHIER" ? { order: { cashierId: session.id } } : {}),
+  };
+
+  const [receipts, total] = await Promise.all([
+    prisma.receipt.findMany({
+      where,
+      include: {
+        order: {
+          include: {
+            table: { select: { number: true } },
+            waiter: { select: { id: true, name: true } },
+            cashier: { select: { id: true, name: true } },
+          },
         },
+        kitchen: { select: { id: true, name: true } },
       },
-      kitchen: { select: { id: true, name: true } },
-    },
-    orderBy: { generatedAt: "desc" },
-    take: 100,
-  });
+      orderBy: { generatedAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.receipt.count({ where }),
+  ]);
 
   return NextResponse.json({
     receipts: receipts.map((r) => ({
@@ -58,5 +67,6 @@ export async function GET(req: Request) {
       cashierName: r.order.cashier?.name ?? "Cashier",
       generatedAt: r.generatedAt,
     })),
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasMore: skip + receipts.length < total },
   });
 }

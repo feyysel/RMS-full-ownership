@@ -35,12 +35,22 @@ export default function KitchenReceipts() {
   const [restaurantId, setRestaurantId] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<Receipt | null>(null);
+  const [page, setPage] = React.useState(1);
+  const [total, setTotal] = React.useState(0);
+  const [totalPages, setTotalPages] = React.useState(1);
+  const limit = 10;
 
-  async function refreshNow() {
-    const res = await fetch("/api/kitchen/receipts");
-    if (res.ok) setData((await res.json()).receipts ?? []);
+  async function refreshNow(nextPage = page) {
+    const res = await fetch(`/api/kitchen/receipts?page=${nextPage}&limit=${limit}`, { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      setData(json.receipts ?? []);
+      setTotal(json.pagination?.total ?? (json.receipts?.length ?? 0));
+      setTotalPages(json.pagination?.totalPages ?? 1);
+      setPage(json.pagination?.page ?? nextPage);
+    }
   }
-  const refresh = useDebouncedCallback(refreshNow, 250);
+  const refresh = useDebouncedCallback(() => { void refreshNow(1); }, 250);
 
   useRealtime(
     restaurantId ? [{ scope: "restaurant", id: restaurantId }] : [],
@@ -54,10 +64,7 @@ export default function KitchenReceipts() {
       .catch(() => {});
   }, []);
 
-  React.useEffect(() => {
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  React.useEffect(() => { void refreshNow(1); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   const filtered =
     data?.filter((r) => {

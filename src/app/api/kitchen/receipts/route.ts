@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRoles } from "@/lib/guard";
+import type { Prisma } from "@/generated/prisma/client";
 
 export const runtime = "nodejs";
 
@@ -11,27 +12,38 @@ export async function GET(req: Request) {
   if (!session.restaurantId)
     return NextResponse.json({ error: "No restaurant assigned" }, { status: 400 });
 
-  const receipts = await prisma.receipt.findMany({
-    where: {
-      restaurantId: session.restaurantId,
-      order: {
-        status: { in: ["ACCEPTED", "COOKING", "READY", "SERVED", "COMPLETED"] },
-      },
-      ...(session.role === "KITCHEN" ? { kitchenId: session.id } : {}),
+  const url = new URL(req.url);
+  const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
+  const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || "10") || 10));
+  const skip = (page - 1) * limit;
+
+  const where: Prisma.ReceiptWhereInput = {
+    restaurantId: session.restaurantId,
+    order: {
+      status: { in: ["ACCEPTED", "COOKING", "READY", "SERVED", "COMPLETED"] },
     },
-    include: {
-      order: {
-        include: {
-          table: { select: { number: true } },
-          waiter: { select: { id: true, name: true } },
-          cashier: { select: { id: true, name: true } },
+    ...(session.role === "KITCHEN" ? { kitchenId: session.id } : {}),
+  };
+
+  const [receipts, total] = await Promise.all([
+    prisma.receipt.findMany({
+      where,
+      include: {
+        order: {
+          include: {
+            table: { select: { number: true } },
+            waiter: { select: { id: true, name: true } },
+            cashier: { select: { id: true, name: true } },
+          },
         },
+        kitchen: { select: { id: true, name: true } },
       },
-      kitchen: { select: { id: true, name: true } },
-    },
-    orderBy: { generatedAt: "desc" },
-    take: 50,
-  });
+      orderBy: { generatedAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.receipt.count({ where }),
+  ]);
 
   return NextResponse.json({
     receipts: receipts.map((r) => ({
@@ -53,5 +65,6 @@ export async function GET(req: Request) {
       waiterName: r.order.waiter?.name ?? "—",
       generatedAt: r.generatedAt,
     })),
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasMore: skip + receipts.length < total },
   });
 }
