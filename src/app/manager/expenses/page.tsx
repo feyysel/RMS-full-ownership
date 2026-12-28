@@ -68,6 +68,7 @@ export default function ExpensesPage() {
   const [loading, setLoading] = React.useState(true);
   const [open, setOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [editing, setEditing] = React.useState<Expense | null>(null);
   const [form, setForm] = React.useState({
     title: "",
     category: "",
@@ -75,6 +76,24 @@ export default function ExpensesPage() {
     note: "",
     incurredAt: todayStr(),
   });
+
+  function openCreate() {
+    setEditing(null);
+    setForm({ title: "", category: "", amount: "", note: "", incurredAt: todayStr() });
+    setOpen(true);
+  }
+
+  function openEdit(expense: Expense) {
+    setEditing(expense);
+    setForm({
+      title: expense.title,
+      category: expense.category ?? "",
+      amount: String(expense.amount),
+      note: expense.note ?? "",
+      incurredAt: expense.incurredAt.slice(0, 10),
+    });
+    setOpen(true);
+  }
 
   const load = React.useCallback(async (nextPage = 1, searchValue = search, force = false) => {
     const params = new URLSearchParams({ period, page: String(nextPage), limit: "10" });
@@ -116,12 +135,13 @@ export default function ExpensesPage() {
     void load(1);
   }, [load]);
 
-  async function createExpense(e: React.FormEvent) {
+  async function saveExpense(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch("/api/manager/expenses", {
-        method: "POST",
+      const isEdit = !!editing;
+      const res = await fetch(isEdit ? `/api/manager/expenses/${editing!.id}` : "/api/manager/expenses", {
+        method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: form.title,
@@ -132,9 +152,10 @@ export default function ExpensesPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed to save expense");
-      toast.success("Expense added");
+      if (!res.ok) throw new Error(json.error || (isEdit ? "Failed to update expense" : "Failed to save expense"));
+      toast.success(isEdit ? "Expense updated" : "Expense added");
       setOpen(false);
+      setEditing(null);
       setForm({ title: "", category: "", amount: "", note: "", incurredAt: todayStr() });
       expensesCache.clear();
       await load(1, search, true);
@@ -166,7 +187,7 @@ export default function ExpensesPage() {
         title="Expenses & Profit"
         description="Track expenses and calculate net profit by month, year, or custom date range."
         action={
-          <Button onClick={() => setOpen(true)}>
+          <Button onClick={openCreate}>
             <Plus className="h-4 w-4" /> Add expense
           </Button>
         }
@@ -273,8 +294,9 @@ export default function ExpensesPage() {
                       {formatDate(expense.incurredAt)}{expense.createdBy ? ` • by ${expense.createdBy.name}` : ""}{expense.note ? ` • ${expense.note}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     <p className="font-display text-lg font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(expense.amount)}</p>
+                    <Button variant="outline" size="sm" onClick={() => openEdit(expense)}>Edit</Button>
                     <Button variant="ghost" size="sm" onClick={() => void deleteExpense(expense.id)} aria-label="Delete expense">
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -303,8 +325,8 @@ export default function ExpensesPage() {
         </CardContent>
       </Card>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Add expense" description="Record any business expense. It will be included in net profit calculations.">
-        <form onSubmit={createExpense} className="space-y-4">
+      <Modal open={open} onClose={() => { setOpen(false); setEditing(null); }} title={editing ? "Edit expense" : "Add expense"} description={editing ? "Update this expense record." : "Record any business expense. It will be included in net profit calculations."}>
+        <form onSubmit={saveExpense} className="space-y-4">
           <div>
             <Label htmlFor="expense-title">Expense title</Label>
             <Input id="expense-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Rent, electricity, ingredients" required />
@@ -328,8 +350,8 @@ export default function ExpensesPage() {
             <Textarea id="expense-note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Extra details..." rows={3} />
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save expense"}</Button>
+            <Button type="button" variant="outline" onClick={() => { setOpen(false); setEditing(null); }}>Cancel</Button>
+            <Button type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Update expense" : "Save expense"}</Button>
           </div>
         </form>
       </Modal>
