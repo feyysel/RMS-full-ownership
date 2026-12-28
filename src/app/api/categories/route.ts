@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRoles } from "@/lib/guard";
+import { invalidateCache } from "@/lib/cache";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
     const category = await prisma.category.create({
       data: { name, restaurantId: session.restaurantId },
     });
+    invalidateCache(`^menu:${session.restaurantId}`);
+    invalidateCache('^public-menu:');
     return NextResponse.json({ category });
   } catch (err) {
     console.error("create category error", err);

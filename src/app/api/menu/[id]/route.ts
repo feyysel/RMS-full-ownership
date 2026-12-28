@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRoles } from "@/lib/guard";
 import { notify } from "@/lib/notify";
+import { invalidateCache } from "@/lib/cache";
 
 export const runtime = "nodejs";
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { getCached, setCached } from "@/lib/cache";
 
 export const runtime = "nodejs";
 
