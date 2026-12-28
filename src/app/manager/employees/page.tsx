@@ -215,7 +215,7 @@ export default function ManagerEmployees() {
             </div>
             <div>
               <Label htmlFor="e-phone">Phone number</Label>
-              <Input id="e-phone" type="tel" inputMode="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0982101908" />
+              <Input id="e-phone" type="tel" inputMode="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" />
             </div>
           </div>
           <div>

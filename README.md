@@ -75,7 +75,6 @@ npx web-push generate-vapid-keys
 npm install
 npm run db:generate
 npm run db:migrate
-npm run db:seed   # optional: local/demo data
 npm run dev
 ```
 
@@ -92,8 +91,7 @@ App runs at `http://localhost:3000`.
 - `npm run test:smoke` - smoke test against a running app (`BASE_URL=...`)
 - `npm run db:generate` - generate Prisma client
 - `npm run db:migrate` - run Prisma migrations in development
-- `npm run db:seed` - seed database
-- `npm run db:setup` - migrate + seed
+- `npm run db:setup` - run migrations
 - `npm run db:backup` - create PostgreSQL backup (`pg_dump`)
 - `npm run db:restore -- <file>` - restore PostgreSQL backup (requires `CONFIRM_RESTORE=YES_RESTORE`)
 

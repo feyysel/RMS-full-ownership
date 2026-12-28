@@ -11,18 +11,15 @@
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:setup": "prisma migrate dev && prisma db seed",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck",
     "test": "npm run check",
     "test:smoke": "node scripts/smoke.mjs",
     "db:backup": "node scripts/backup-db.mjs",
-    "db:restore": "node scripts/restore-db.mjs"
+    "db:restore": "node scripts/restore-db.mjs",
+    "db:setup": "prisma migrate dev"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
+  "prisma": {},
   "allowScripts": {
     "@prisma/engines@7.9.1": true,
     "prisma@7.9.1": true,

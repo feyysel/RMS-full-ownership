@@ -193,7 +193,7 @@ export default function ManagerBranches() {
         <form onSubmit={submit} className="space-y-4">
           <div>
             <Label htmlFor="b-name">Branch name</Label>
-            <Input id="b-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="The Golden Fork — Airport" />
+            <Input id="b-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Branch name" />
           </div>
           <div>
             <Label htmlFor="b-address">Address</Label>
