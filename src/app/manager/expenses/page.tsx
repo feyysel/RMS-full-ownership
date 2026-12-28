@@ -135,6 +135,11 @@ export default function ExpensesPage() {
     void load(1);
   }, [load]);
 
+  React.useEffect(() => {
+    const t = window.setTimeout(() => setSearch(q), 350);
+    return () => window.clearTimeout(t);
+  }, [q]);
+
   async function saveExpense(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -238,12 +243,9 @@ export default function ExpensesPage() {
 
             <div className="w-full lg:w-64">
               <Label>Search</Label>
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, category, note..." onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); setSearch(q); void load(1, q); } }} />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, category, note..." />
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => { setSearch(q); void load(1, q); }}>
-                <Calendar className="h-4 w-4" /> Apply
-              </Button>
               {data && <Badge tone="zinc">{data.label}</Badge>}
             </div>
           </div>
