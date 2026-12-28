@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 
@@ -22,8 +22,10 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
   if (swRegistration) return swRegistration;
   try {
     swRegistration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
     return swRegistration;
-  } catch {
+  } catch (err) {
+    console.warn("Service worker registration failed", err);
     return null;
   }
 }
@@ -31,7 +33,19 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
 async function subscribePush(reg: ServiceWorkerRegistration): Promise<PushSubscription | null> {
   try {
     const existing = await reg.pushManager.getSubscription();
-    if (existing) return existing;
+    if (existing) {
+      // ensure server has it (idempotent)
+      await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint: existing.endpoint,
+          p256dh: existing.toJSON().keys?.p256dh ?? "",
+          auth: existing.toJSON().keys?.auth ?? "",
+        }),
+      }).catch(() => {});
+      return existing;
+    }
 
     const res = await fetch("/api/push/vapid-public-key");
     if (!res.ok) return null;
@@ -54,7 +68,8 @@ async function subscribePush(reg: ServiceWorkerRegistration): Promise<PushSubscr
     });
 
     return subscription;
-  } catch {
+  } catch (err) {
+    console.warn("Push subscription failed", err);
     return null;
   }
 }
@@ -67,7 +82,7 @@ async function unsubscribePush(reg: ServiceWorkerRegistration) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: sub.endpoint }),
-    });
+    }).catch(() => {});
     await sub.unsubscribe();
   } catch {
     /* ignore */
@@ -81,16 +96,10 @@ export function useBrowserNotify() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     let cancelled = false;
     (async () => {
-      let p = Notification.permission;
-      if (p === "default") {
-        try {
-          p = await Notification.requestPermission();
-        } catch {
-          return;
-        }
-      }
+      const p = Notification.permission;
       if (!cancelled) setPermission(p as BrowserNotifyPermission);
 
+      // Do not auto-request permission (bad UX / blocked on mobile). Only subscribe if already granted.
       if (p === "granted") {
         const reg = await registerServiceWorker();
         if (reg && !cancelled) {
@@ -125,11 +134,15 @@ export function useBrowserNotify() {
 
   const requestPermission = React.useCallback(async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
-    const p = await Notification.requestPermission();
-    setPermission(p as BrowserNotifyPermission);
-    if (p === "granted") {
-      const reg = await registerServiceWorker();
-      if (reg) await subscribePush(reg);
+    try {
+      const p = await Notification.requestPermission();
+      setPermission(p as BrowserNotifyPermission);
+      if (p === "granted") {
+        const reg = await registerServiceWorker();
+        if (reg) await subscribePush(reg);
+      }
+    } catch (err) {
+      console.warn("Notification permission request failed", err);
     }
   }, []);
 

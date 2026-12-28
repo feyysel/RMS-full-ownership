@@ -17,9 +17,15 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "RMS · Restaurant Management Suite",
+  title: "RMS - Restaurant Management Suite",
   description:
     "Immersive restaurant management platform for admins, managers, kitchen, waiters and customers.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "RMS",
+  },
 };
 
 const THEME_INIT = `(function(){try{var t=localStorage.getItem("rms-theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;if(t==="light")d=false;if(t==="system")d=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=document.documentElement;if(d)r.classList.add("dark");else r.classList.remove("dark");r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
