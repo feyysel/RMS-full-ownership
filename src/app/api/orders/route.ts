@@ -123,32 +123,23 @@ export async function POST(req: Request) {
 
     after(async () => {
       try {
-        await notify({
-          role: "CASHIER",
-          restaurantId,
-          type: "ORDER_NEW",
-          title: `New order #${order.orderNumber}`,
-          body: `${order.tableLabel} — ${order.items.length} item(s), total ${order.total.toFixed(2)} ETB. Take it out to generate the receipt.`,
-          orderId: order.id,
-          tableId: order.tableId ?? undefined,
-        });
-        await notify({
-          role: "KITCHEN",
-          restaurantId,
-          type: "ORDER_NEW",
-          title: `New order #${order.orderNumber}`,
-          body: `${order.tableLabel} — ${order.items.length} item(s), total ${order.total.toFixed(2)} ETB`,
-          orderId: order.id,
-          tableId: order.tableId ?? undefined,
-        });
-
-        if (table?.waiterId && table.waiterId !== session.id) {
+        if (table?.waiterId) {
           await notify({
             userId: table.waiterId,
             restaurantId,
-            type: "ORDER_CUSTOMER",
-            title: `New order at Table ${table.number}`,
-            body: `#${order.orderNumber} was placed by a customer.`,
+            type: "ORDER_NEW",
+            title: `New order #${order.orderNumber}`,
+            body: `${order.tableLabel} - ${order.items.length} item(s), total ${order.total.toFixed(2)} ETB.`,
+            orderId: order.id,
+            tableId: order.tableId ?? undefined,
+          });
+        } else {
+          await notify({
+            role: "WAITER",
+            restaurantId,
+            type: "ORDER_NEW",
+            title: `New order #${order.orderNumber}`,
+            body: `${order.tableLabel} - ${order.items.length} item(s), total ${order.total.toFixed(2)} ETB. No waiter assigned.`,
             orderId: order.id,
             tableId: order.tableId ?? undefined,
           });
