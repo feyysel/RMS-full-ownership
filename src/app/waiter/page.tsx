@@ -147,6 +147,7 @@ export default function WaiterDashboard() {
   );
 
   async function act(orderId: string, action: string, label: string) {
+    if (action === "cancel" && !confirm("Cancel this order? This action cannot be undone.")) return;
     const toStatus =
       action === "take"
         ? "TAKEN"

@@ -196,6 +196,7 @@ export function PortalShell({
   }, []);
 
   const logout = React.useCallback(async () => {
+    if (!window.confirm("Sign out of this account?")) return;
     await unsubscribeAll();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
